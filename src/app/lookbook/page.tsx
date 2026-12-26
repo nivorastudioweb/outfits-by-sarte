@@ -1,0 +1,24 @@
+import Image from "next/image";
+import { Reveal } from "@/components/Reveal";
+import { LookbookGallery } from "@/components/LookbookGallery";
+import { galleryItems } from "@/lib/content";
+
+export const metadata = {
+  title: "Lookbook",
+  description: "Browse the Outfits by SARTÉ lookbook: fashion photography, embroidered details and two boutique films from Srinagar.",
+  alternates: { canonical: "/lookbook" },
+};
+
+export default function LookbookPage() {
+  return (
+    <div className="inner-page lookbook-page">
+      <section className="lookbook-page-heading"><p className="eyebrow">A visual journal from SARTÉ</p><h1>In good<br /><em>company.</em></h1><p>Colour, texture and the details that catch your eye. Explore the SARTÉ lookbook.</p><span className="page-count">Photography · Boutique films · Details</span></section>
+      <div className="lookbook-cover image-frame"><Image src="/images/red-ensemble.png" alt="Red outfit with black and gold embroidered details in a softly lit boutique" fill priority sizes="100vw" /><div className="lookbook-cover-caption"><span>OUTFITS BY SARTÉ</span><span>LOOKBOOK · EDITION 01</span></div></div>
+      <section className="lookbook-gallery-section section-pad"><Reveal className="gallery-intro"><p className="eyebrow">The collection, in frame</p><h2>A closer look<br /><em>at SARTÉ.</em></h2><p>Tap any image to open the full view. Use the arrows or keyboard to move through the gallery.</p></Reveal><LookbookGallery items={galleryItems} className="full-lookbook-gallery" /></section>
+      <section className="film-section section-pad section-paper"><div className="film-section-heading"><div><p className="eyebrow">SARTÉ in motion</p><h2>A little movement<br /><em>changes everything.</em></h2></div><p className="body-copy">Two short films shared by the boutique. Press play to watch.</p></div><div className="film-grid">
+        <figure className="film-card"><div className="film-frame"><video controls playsInline preload="metadata" poster="/images/teal-velvet.png" aria-label="SARTÉ boutique film, first clip"><source src="/videos/sarte-film-one.mp4" type="video/mp4" />Your browser does not support this video.</video></div><figcaption><span>Film 01</span><span>Outfits by SARTÉ</span></figcaption></figure>
+        <figure className="film-card film-card-offset"><div className="film-frame"><video controls playsInline preload="metadata" poster="/images/red-ensemble.png" aria-label="SARTÉ boutique film, second clip"><source src="/videos/sarte-film-two.mp4" type="video/mp4" />Your browser does not support this video.</video></div><figcaption><span>Film 02</span><span>Outfits by SARTÉ</span></figcaption></figure>
+      </div></section>
+    </div>
+  );
+}
