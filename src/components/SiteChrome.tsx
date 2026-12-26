@@ -31,8 +31,10 @@ export function SiteHeader() {
     return () => window.removeEventListener("scroll", update);
   }, []);
 
+  const isHome = path === "/";
+
   return (
-    <header className={`site-header${scrolled ? " is-scrolled" : ""}`}>
+    <header className={`site-header${isHome ? " is-home" : ""}${scrolled ? " is-scrolled" : ""}`}>
       <div className="header-inner">
         <nav className="desktop-nav nav-left" aria-label="Main navigation">
           {desktopLinks.slice(0, 2).map((item) => (
