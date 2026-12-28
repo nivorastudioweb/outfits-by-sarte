@@ -1,0 +1,32 @@
+import Link from "next/link";
+import { ArrowUpRight, MapPin, Phone, MessageCircle, Clock3 } from "lucide-react";
+import { boutique, directionsUrl, whatsappUrl } from "@/lib/content";
+
+export const metadata = {
+  title: "Visit and contact",
+  description: "Find Outfits by SARTÉ in Rajbagh, Srinagar. Get directions, call the boutique or enquire on WhatsApp.",
+  alternates: { canonical: "/contact" },
+};
+
+export default async function ContactPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
+  const query = await searchParams;
+  const edit = query.edit ?? "";
+  const message = edit
+    ? `Hello, I am interested in the “${edit}” edit from Outfits by SARTÉ. Could you please share more details about current availability and pricing?`
+    : "Hello, I would love to know more about the current collection at Outfits by SARTÉ.";
+  return (
+    <div className="inner-page contact-page">
+      <section className="contact-heading"><p className="eyebrow">We’d love to see you</p><h1>Come find<br /><em>your SARTÉ.</em></h1><p>For a closer look at the collection, visit the boutique in Rajbagh or get in touch.</p></section>
+      <section className="contact-layout">
+        <div className="contact-details">
+          <div className="contact-info-block"><span className="contact-icon"><MapPin size={18} strokeWidth={1.5} aria-hidden="true" /></span><div><h2>Visit</h2><address>{boutique.address}</address><Link className="text-link link-underlined" href={directionsUrl} target="_blank" rel="noreferrer">Get directions <ArrowUpRight size={14} aria-hidden="true" /></Link></div></div>
+          <div className="contact-info-block"><span className="contact-icon"><Phone size={18} strokeWidth={1.5} aria-hidden="true" /></span><div><h2>Call</h2><a className="contact-phone" href={`tel:${boutique.phoneLink}`}>{boutique.phoneDisplay}</a><p className="contact-small">Please call to confirm availability before visiting.</p></div></div>
+          <div className="contact-info-block"><span className="contact-icon"><MessageCircle size={18} strokeWidth={1.5} aria-hidden="true" /></span><div><h2>Enquire</h2><p>Ask about a particular look or the pieces currently in store.</p><Link className="text-link link-underlined" href={whatsappUrl(message)} target="_blank" rel="noreferrer">Open WhatsApp <ArrowUpRight size={14} aria-hidden="true" /></Link></div></div>
+          <div className="contact-info-block"><span className="contact-icon"><Clock3 size={18} strokeWidth={1.5} aria-hidden="true" /></span><div><h2>Shopping</h2><p>In-store shopping, in-store pickup and delivery are available. Ask the boutique about arrangements.</p></div></div>
+        </div>
+        <div className="map-panel"><iframe title="Map showing the area around Outfits by SARTÉ in Rajbagh, Srinagar" src={`https://www.google.com/maps?q=${encodeURIComponent(boutique.mapQuery)}&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen /><div className="map-caption"><span>OUTFITS BY SARTÉ · RAJBAGH</span><Link href={directionsUrl} target="_blank" rel="noreferrer" aria-label="Open directions to Outfits by SARTÉ in Google Maps"><ArrowUpRight size={16} /></Link></div></div>
+      </section>
+      <section className="contact-bottom-note"><span>In Srinagar?</span><p>Drop by Post Office Lane, near Cafe Morals, Ikhrajpora, Rajbagh.</p></section>
+    </div>
+  );
+}
