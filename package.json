@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests scripts",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "local:fixtures": "tsx scripts/local-fixtures.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

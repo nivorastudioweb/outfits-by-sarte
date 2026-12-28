@@ -1,0 +1,1 @@
+export default function Loading() { return <div className="wrap pt-24" aria-busy><div className="skeleton h-14 w-72 max-w-full" /><div className="mt-14 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i}><div className="skeleton aspect-[4/5]" /><div className="skeleton mt-3 h-5 w-2/3" /></div>)}</div></div>; }

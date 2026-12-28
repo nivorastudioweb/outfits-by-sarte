@@ -1,0 +1,45 @@
+/**
+ * LOCAL DEVELOPMENT ONLY. Gives the draft products made-up prices and stock, opens
+ * ordering, and adds one confirmed account per role so every screen can be tried.
+ * Refuses to run against anything but a local database.
+ *
+ *   npm run local:fixtures
+ *   Accounts: owner@local.test, manager@local.test, support@local.test, customer@local.test
+ *   Password: local-password-1
+ */
+import { randomBytes, scryptSync } from "node:crypto";
+import postgres from "postgres";
+
+const url = process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:54329/postgres";
+if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) throw new Error("Fixtures only run against a local database.");
+const sql = postgres(url, { onnotice: () => {} });
+
+const salt = randomBytes(16).toString("hex");
+const password = `${salt}:${scryptSync("local-password-1", salt, 32).toString("hex")}`;
+for (const role of ["owner", "manager", "support", "customer"]) {
+  const [user] = await sql`insert into auth.users (email, encrypted_password, email_confirmed_at, raw_user_meta_data) values (${`${role}@local.test`}, ${password}, now(), ${sql.json({ full_name: `Local ${role}` })})
+    on conflict (email) do update set encrypted_password = excluded.encrypted_password returning id`;
+  if (role !== "customer") await sql`insert into staff values (${user.id}, ${role}) on conflict do nothing`;
+}
+const pieces = [
+  { slug: "teal-velvet-kurta-set", price: 1250000, sale: null, colors: [["Teal", "#0f6f86"]] },
+  { slug: "navy-kurta-with-shawl", price: 1480000, sale: 1290000, colors: [["Navy", "#151c33"]] },
+  { slug: "red-embroidered-kurta", price: 890000, sale: null, colors: [["Red", "#c23a22"]] },
+  { slug: "sage-velvet-kurta-set", price: 1320000, sale: null, colors: [["Sage", "#8d9186"], ["Teal", "#0f6f86"]] },
+  { slug: "ivory-and-green-ensemble", price: 4200000, sale: null, colors: [["Ivory", "#e9d9c6"]] },
+] as const;
+for (const p of pieces) {
+  const [{ id }] = await sql`update products set price_paise = ${p.price}, sale_price_paise = ${p.sale}, status = 'published', description = 'Local test description. The owner writes the real one.' where slug = ${p.slug} returning id`;
+  let sort = 0;
+  for (const [color, hex] of p.colors) for (const size of ["XS", "S", "M", "L", "XL"]) {
+    const stock = size === "XL" ? 0 : size === "S" ? 1 : 6;
+    await sql`insert into product_variants (product_id, sku, size, color, color_hex, stock, sort) values (${id}, ${`${p.slug}-${color}-${size}`.toUpperCase().slice(0, 64)}, ${size}, ${color}, ${hex}, ${stock}, ${sort++})
+      on conflict (product_id, size, color) do update set stock = excluded.stock`;
+  }
+}
+await sql`delete from shipping_methods where name in ('Local test delivery')`;
+await sql`insert into shipping_methods (name, description, fee_paise, free_over_paise, min_days, max_days, sort, active) values ('Local test delivery', 'Made-up fee for testing', 25000, 2000000, 3, 6, 0, true)`;
+await sql`update shipping_methods set active = true where is_pickup`;
+await sql`update settings set value = '{"cod_enabled":true}' where key = 'checkout'`;
+await sql.end();
+console.log("Local fixtures ready.");

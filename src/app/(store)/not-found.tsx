@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function NotFound() { return <div className="wrap pt-24"><h1 className="text-4xl">This page has moved on</h1><p className="mt-6 max-w-md text-lg">The piece may have sold, or the link may be wrong.</p><div className="mt-8 flex flex-wrap gap-3"><Link href="/shop" className="btn">Browse the shop</Link><Link href="/" className="btn btn-line">Go to the home page</Link></div></div>; }
