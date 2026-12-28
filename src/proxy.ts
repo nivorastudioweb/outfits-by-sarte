@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { authConnection, sessionCookie } from "@/lib/client";
 
 /** Refreshes the sign-in session and sets a per-request content security policy. */
 export async function proxy(request: NextRequest) {
@@ -27,14 +28,16 @@ export async function proxy(request: NextRequest) {
 
   // A page loaded ahead of a click does not need the session refreshed. The page itself still checks who is asking.
   if (!request.headers.has("next-router-prefetch") && request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) {
-    const client = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    const { key, options } = authConnection(request.headers);
+    const client = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
+      ...options,
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (list) => {
           for (const { name, value } of list) request.cookies.set(name, value);
           headers.set("cookie", request.cookies.toString());
           response = NextResponse.next({ request: { headers } });
-          for (const { name, value, options } of list) response.cookies.set(name, value, options);
+          for (const { name, value, options } of list) response.cookies.set(name, value, sessionCookie(options));
         },
       },
     });

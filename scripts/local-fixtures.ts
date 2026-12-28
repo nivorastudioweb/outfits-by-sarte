@@ -40,5 +40,7 @@ for (const p of pieces) {
 await sql`insert into shipping_methods (name, description, fee_paise, free_over_paise, min_days, max_days, sort, active) select 'Local test delivery', 'Made-up fee for testing', 25000, 2000000, 3, 6, 0, true where not exists (select 1 from shipping_methods where name = 'Local test delivery')`;
 await sql`update shipping_methods set active = true where is_pickup`;
 await sql`update settings set value = '{"cod_enabled":true}' where key = 'checkout'`;
+// Repeated test runs must not trip the sign-in limits.
+await sql`delete from private.rate_limits`;
 await sql.end();
 console.log("Local fixtures ready.");

@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { authConnection, sessionCookie } from "@/lib/client";
 import { formatPaise, orderTotals, parseRupees } from "@/lib/money";
 import { slugify } from "@/lib/format";
 import { addressSchema, phone } from "@/lib/schemas";
@@ -38,4 +39,21 @@ it("accepts only a correct payment signature", () => {
   expect(signatureMatches("order|pay", good, "secret")).toBe(true);
   expect(signatureMatches("order|other", good, "secret")).toBe(false);
   expect(signatureMatches("order|pay", "", "secret")).toBe(false);
+});
+
+describe("talking to Supabase", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const from = (h: Record<string, string>) => new Headers(h);
+  it("passes on the visitor's address only with a secret key", () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "public");
+    vi.stubEnv("SUPABASE_SECRET_KEY", "");
+    expect(authConnection(from({ "x-real-ip": "10.0.0.1" }))).toEqual({ key: "public", options: {} });
+    vi.stubEnv("SUPABASE_SECRET_KEY", "sb_secret_test");
+    expect(authConnection(from({ "x-real-ip": "10.0.0.1", "x-forwarded-for": "9.9.9.9" }))).toEqual({ key: "sb_secret_test", options: { global: { headers: { "sb-forwarded-for": "10.0.0.1" } } } });
+    expect(authConnection(from({})).key).toBe("public");
+  });
+  it("keeps the session away from scripts", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://example.com");
+    expect(sessionCookie({ httpOnly: false, path: "/" })).toEqual({ httpOnly: true, path: "/", sameSite: "lax", secure: true });
+  });
 });

@@ -1,4 +1,4 @@
-import { addToBag, as, expect, fillCheckout, razorpay, sign, signIn, test } from "./helpers";
+import { addToBag, as, expect, fillCheckout, razorpay, sign, signIn, test, visit } from "./helpers";
 
 test("the original pages keep their words and gain the shop links", async ({ page }) => {
   await page.goto("/");
@@ -195,4 +195,30 @@ test("search engines get the shop and not the private parts", async ({ request }
   const html = await (await request.get("/products/teal-velvet-kurta-set")).text();
   expect(html).toContain('"@type":"Product"');
   expect((await request.get("/")).headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
+});
+
+// Attempts are counted in fixed 15-minute windows, so a run that straddles two of them gets a second try.
+test.describe("sign-in protection", () => {
+  test.describe.configure({ retries: 1 });
+  test("scripts cannot read the session, and guesses from many addresses are stopped", async ({ page, browser }) => {
+    await signIn(page, "customer");
+    const session = (await page.context().cookies()).filter((c) => c.name.startsWith("sb-"));
+    expect(session.length).toBeGreaterThan(0);
+    expect(session.every((c) => c.httpOnly && c.sameSite === "Lax")).toBe(true);
+
+    const email = `guess-${Date.now()}@local.test`;
+    for (let address = 0, tries = 0; address < 4; address++) {
+      const guest = await visit(browser);
+      await guest.goto("/login");
+      for (let i = 0; i < 9 && tries < 31; i++, tries++) {
+        await guest.getByLabel("Email", { exact: true }).fill(email);
+        await guest.getByLabel("Password").fill(`wrong-password-${tries}`);
+        const reply = guest.waitForResponse((r) => r.request().method() === "POST");
+        await guest.locator("main").getByRole("button", { name: "Sign in" }).click();
+        await (await reply).finished();
+        await expect(guest.locator("main").getByText(tries < 30 ? /do not match/ : /Too many attempts/)).toBeVisible();
+      }
+      await guest.context().close();
+    }
+  });
 });

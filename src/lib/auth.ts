@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { asUser } from "./db";
-import { supabase } from "./supabase";
+import { supabaseAuth } from "./supabase";
 
 export type StaffRole = "support" | "manager" | "owner";
 export type Viewer = { id: string; email: string; name: string; phone: string; role: StaffRole | null };
@@ -11,8 +11,8 @@ export const allows = (role: StaffRole | null, min: StaffRole) => role !== null 
 
 /** The signed-in person, checked with the auth server on every request. */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
-  const client = await supabase();
-  const { data } = await client.auth.getUser();
+  const auth = await supabaseAuth();
+  const { data } = await auth.getUser();
   if (!data.user) return null;
   const id = data.user.id;
   const [row] = await asUser(id, (tx) => tx`

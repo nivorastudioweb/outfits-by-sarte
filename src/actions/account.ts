@@ -10,7 +10,7 @@ import { sendOrderEmail } from "@/lib/email";
 import { env } from "@/lib/env";
 import { SLOW_DOWN, withinLimit } from "@/lib/rate-limit";
 import { addressSchema, email, fieldErrors, formValues, password, phone, type FormState } from "@/lib/schemas";
-import { supabase } from "@/lib/supabase";
+import { supabaseAuth } from "@/lib/supabase";
 
 const FAILED = "That could not be saved. Try again in a moment.";
 
@@ -18,9 +18,11 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const values = formValues(form);
   const input = z.object({ email, password: z.string().min(1, "Enter your password.").max(200) }).safeParse(Object.fromEntries(form));
   if (!input.success) return { errors: fieldErrors(input.error), values };
-  if (!(await withinLimit("login", 10, 600))) return { message: SLOW_DOWN, values };
-  const client = await supabase();
-  const { data, error } = await client.auth.signInWithPassword(input.data);
+  // By address, and by account, so guesses spread over many addresses are slowed too.
+  if (!(await withinLimit("login", 10, 600)) || !(await withinLimit("login-account", 30, 900, input.data.email))) return { message: SLOW_DOWN, values };
+  const auth = await supabaseAuth();
+  const { data, error } = await auth.signInWithPassword(input.data);
+  if (error?.status === 429) return { message: SLOW_DOWN, values };
   if (error) return { message: error.code === "email_not_confirmed" ? "Confirm your email first. Open the link we sent you." : "That email and password do not match.", values };
   await mergeGuestBag(data.user.id);
   redirect(safeNext(form.get("next")));
@@ -31,10 +33,11 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
   const input = z.object({ full_name: z.string().trim().min(2, "Enter your name.").max(120), email, password }).safeParse(Object.fromEntries(form));
   if (!input.success) return { errors: fieldErrors(input.error), values };
   if (!(await withinLimit("register", 5, 3600))) return { message: SLOW_DOWN, values };
-  const client = await supabase();
-  const { data, error } = await client.auth.signUp({ email: input.data.email, password: input.data.password, options: { data: { full_name: input.data.full_name }, emailRedirectTo: `${env.siteUrl}/auth/confirm?next=${encodeURIComponent(safeNext(form.get("next")))}` } });
+  const auth = await supabaseAuth();
+  const { data, error } = await auth.signUp({ email: input.data.email, password: input.data.password, options: { data: { full_name: input.data.full_name }, emailRedirectTo: `${env.siteUrl}/auth/confirm?next=${encodeURIComponent(safeNext(form.get("next")))}` } });
   if (error) {
     if (error.code === "weak_password") return { errors: { password: "That password is too easy to guess. Choose another." }, values };
+    if (error.status === 429) return { message: SLOW_DOWN, values };
     console.error("signUp failed", error.code); return { message: "The account could not be created. Try again in a moment.", values };
   }
   if (data.session) { await mergeGuestBag(data.session.user.id); redirect(safeNext(form.get("next"))); }
@@ -46,8 +49,9 @@ export async function forgotPassword(_: FormState, form: FormData): Promise<Form
   const input = z.object({ email }).safeParse(Object.fromEntries(form));
   if (!input.success) return { errors: fieldErrors(input.error), values: formValues(form) };
   if (!(await withinLimit("forgot", 5, 3600))) return { message: SLOW_DOWN };
-  const client = await supabase();
-  await client.auth.resetPasswordForEmail(input.data.email, { redirectTo: `${env.siteUrl}/auth/confirm?next=/reset-password` });
+  const auth = await supabaseAuth();
+  const { error } = await auth.resetPasswordForEmail(input.data.email, { redirectTo: `${env.siteUrl}/auth/confirm?next=/reset-password` });
+  if (error) console.error("Password email failed", error.code);
   return { ok: true, message: "If that address has an account, a link to choose a new password is on its way." };
 }
 
@@ -55,15 +59,15 @@ export async function resetPassword(_: FormState, form: FormData): Promise<FormS
   const input = z.object({ password }).safeParse(Object.fromEntries(form));
   if (!input.success) return { errors: fieldErrors(input.error) };
   if (!(await getViewer())) return { message: "This link has expired. Request a new one." };
-  const client = await supabase();
-  const { error } = await client.auth.updateUser({ password: input.data.password });
+  const auth = await supabaseAuth();
+  const { error } = await auth.updateUser({ password: input.data.password });
   if (error) return error.code === "same_password" ? { errors: { password: "Choose a password you have not used here before." } } : { message: "The password could not be changed. Request a new link." };
-  await client.auth.signOut({ scope: "others" });
+  await auth.signOut({ scope: "others" });
   redirect("/account?changed=password");
 }
 
 export async function signOut() {
-  await (await supabase()).auth.signOut({ scope: "local" });
+  await (await supabaseAuth()).signOut({ scope: "local" });
   redirect("/");
 }
 

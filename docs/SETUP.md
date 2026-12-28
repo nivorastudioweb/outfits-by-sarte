@@ -8,7 +8,8 @@ Set aside about an hour, plus the time Razorpay takes to approve the business.
 2. Open **SQL Editor** and run the four files in `supabase/migrations` one at a time, in number order.
 3. In **Authentication > URL Configuration**, set the Site URL to your address, for example `https://example.com`, and add `https://example.com/auth/confirm**` to the redirect URLs.
 4. In **Authentication > Emails**, connect your own SMTP sender (Resend works). Supabase's built-in sender is only for testing, so customers would not get their confirmation emails.
-5. In **Authentication**, keep email confirmation on and set the minimum password length to 10.
+5. In **Authentication > Rate Limits**, turn on **IP address forwarding**. It works together with `SUPABASE_SECRET_KEY` below. Without the pair, Supabase counts all your customers as one visitor and may refuse sign-ins on a busy day.
+6. In **Authentication**, keep email confirmation on and set the minimum password length to 10.
 
 ## 2. Hosting: Vercel
 
@@ -20,6 +21,7 @@ Set aside about an hour, plus the time Razorpay takes to approve the business.
 | `NEXT_PUBLIC_SITE_URL` | Your address, no slash at the end |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase, Project Settings, API |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase, Project Settings, API keys |
+| `SUPABASE_SECRET_KEY` | Supabase, Project Settings, API keys, the key starting `sb_secret_`. Secret. |
 | `DATABASE_URL` | Supabase, Connect, **Transaction pooler** (port 6543), with your database password. Secret. |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Step 4. The last two are secret. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Step 5. The key is secret. |

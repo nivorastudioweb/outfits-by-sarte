@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { allows, getViewer } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { withinLimit } from "@/lib/rate-limit";
-import { supabase } from "@/lib/supabase";
+import { supabaseStorage } from "@/lib/supabase";
 
 const LIMIT = 4 * 1024 * 1024;
 const fail = (status: number, error: string) => Response.json({ error }, { status });
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
 
   // Stored with the person's own session, so the storage policies check the role again.
   const name = `${randomUUID()}.webp`;
-  const { error } = await (await supabase()).storage.from("media").upload(name, image, { contentType: "image/webp", cacheControl: "31536000" });
+  const { error } = await (await supabaseStorage()).from("media").upload(name, image, { contentType: "image/webp", cacheControl: "31536000" });
   if (error) { console.error("Upload failed", error); return fail(502, "The photograph could not be stored. Try again."); }
   return Response.json({ url: `${env.supabaseUrl}/storage/v1/object/public/media/${name}` });
 }
