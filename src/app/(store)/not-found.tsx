@@ -1,2 +1,6 @@
 import Link from "next/link";
-export default function NotFound() { return <div className="wrap pt-24"><h1 className="text-4xl">This page has moved on</h1><p className="mt-6 max-w-md text-lg">The piece may have sold, or the link may be wrong.</p><div className="mt-8 flex flex-wrap gap-3"><Link href="/shop" className="btn">Browse the shop</Link><Link href="/" className="btn btn-line">Go to the home page</Link></div></div>; }
+import { ArrowLeft } from "lucide-react";
+
+export default function NotFound() {
+  return <section className="not-found"><p className="eyebrow">Page not found</p><h1>This look<br /><em>isn’t here.</em></h1><Link href="/" className="text-link"><ArrowLeft size={15} aria-hidden="true" /> Back to SARTÉ</Link></section>;
+}

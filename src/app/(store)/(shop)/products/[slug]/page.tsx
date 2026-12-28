@@ -56,5 +56,5 @@ function Fold({ title, open, children }: { title: string; open?: boolean; childr
   return <details open={open} className="group border-b border-line"><summary className="flex min-h-14 list-none items-center justify-between font-display text-lg [&::-webkit-details-marker]:hidden">{title}<span aria-hidden className="text-xl transition-transform group-open:rotate-45">+</span></summary><div className="prose pb-6 text-sm">{children}</div></details>;
 }
 function Stars({ value }: { value: number }) {
-  return <span className="inline-flex gap-0.5 text-zari" role="img" aria-label={`${value} out of 5`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={16} fill={n <= Math.round(value) ? "currentColor" : "none"} />)}</span>;
+  return <span className="inline-flex gap-0.5 text-champagne" role="img" aria-label={`${value} out of 5`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={16} fill={n <= Math.round(value) ? "currentColor" : "none"} />)}</span>;
 }

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { FilterBar } from "./filters";
 import { ProductGrid } from "./product";
+import { NewsletterForm } from "./forms";
+import { Heading } from "./narrow";
 import { Breadcrumbs } from "./breadcrumbs";
 import { getFacets, listProducts, PER_PAGE, type Filters } from "@/lib/catalog";
 import { getContent, whatsappUrl } from "@/lib/content";
@@ -25,7 +27,7 @@ export async function Listing({ title, intro, path, query, base = {}, trail = []
 
   return (
     <>
-      <div className="wrap pt-8 pb-10"><Breadcrumbs trail={[...trail, { name: title, path }]} /><h1 className="mt-6 text-3xl">{title}</h1>{intro && <p className="mt-4 max-w-2xl text-lg">{intro}</p>}</div>
+      <div className="wrap pt-8 pb-10"><Breadcrumbs trail={[...trail, { name: title, path }]} /><div className="mt-10"><Heading eyebrow="Shop SARTÉ" title={title} /></div>{intro && <p className="mt-4 max-w-2xl text-lg">{intro}</p>}</div>
       {(items.length > 0 || filtered) && <FilterBar facets={facets} total={total} />}
       <div className="wrap pt-10">
         {items.length > 0 ? <ProductGrid products={items} priority={4} /> : (
@@ -34,6 +36,7 @@ export async function Listing({ title, intro, path, query, base = {}, trail = []
         )}
         {pages > 1 && <nav aria-label="Pages" className="mt-16 flex items-center justify-center gap-6">{page > 1 ? <Link href={link(page - 1)} rel="prev" className="btn btn-line btn-sm">Previous</Link> : null}<span className="text-sm">Page {page} of {pages}</span>{page < pages ? <Link href={link(page + 1)} rel="next" className="btn btn-line btn-sm">Next</Link> : null}</nav>}
       </div>
+      <section className="wrap mt-24"><div className="grid gap-8 bg-wine px-[7vw] py-14 text-white md:grid-cols-2 md:items-center"><div><h2 className="text-2xl text-white">News from <em>the boutique.</em></h2><p className="mt-3 text-white/80">New pieces and events, by email. Leave whenever you like.</p></div><NewsletterForm /></div></section>
     </>
   );
 }

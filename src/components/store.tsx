@@ -33,7 +33,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const next = useRef(1);
   const router = useRouter();
   const path = usePathname();
-  const first = useRef(path);
 
   const toast = useCallback((text: string, bad = false) => {
     const id = next.current++;
@@ -49,7 +48,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (path !== first.current) document.documentElement.dataset.moved = "";
     // Load on arrival and again on each page, so signing in or paying is reflected at once.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh(); setBagOpen(false);
@@ -86,7 +84,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   return (
     <Context.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-50 grid justify-items-center gap-2 px-4" role="status" aria-live="polite">
+      <div className="ui pointer-events-none fixed inset-x-0 bottom-24 md:bottom-5 z-50 grid justify-items-center gap-2 px-4" role="status" aria-live="polite">
         {toasts.map((t) => <p key={t.id} className={`animate-[rise_0.25s_var(--ease-out)] px-5 py-3 text-sm text-white ${t.bad ? "bg-red" : "bg-ink"}`}>{t.text}</p>)}
       </div>
     </Context.Provider>

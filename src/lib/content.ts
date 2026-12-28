@@ -5,13 +5,13 @@ import type { ShippingMethod, TaxSettings } from "./money";
 
 export type Settings = {
   store: { name: string; phone: string; whatsapp: string; email: string; address: string; hours: string; gstin: string; currency: string };
-  home: { headline: string; intro: string; brand_title: string; brand_body: string };
+  home: { intro: string };
   announcement: { text: string; link: string; active: boolean };
   tax: TaxSettings;
   checkout: { cod_enabled: boolean };
   social: { instagram: string; facebook: string; youtube: string; pinterest: string };
 };
-export type Banner = { id: string; placement: "hero" | "feature" | "promo"; title: string; body: string; image: string | null; image_alt: string; link_label: string; link_url: string };
+export type Banner = { id: string; placement: "hero" | "feature" | "promo" | "lookbook"; title: string; body: string; image: string | null; image_alt: string; link_label: string; link_url: string };
 export type Collection = { id: string; slug: string; name: string; note: string; description: string; image: string | null; image_alt: string; secondary_image: string | null; secondary_alt: string; featured: boolean };
 export type Category = { id: string; slug: string; name: string; description: string; image: string | null; products: number };
 
@@ -26,9 +26,12 @@ export const getContent = unstable_cache(async () => asPublic(async (tx) => {
     (select coalesce(jsonb_agg(t order by sort), '[]') from public.testimonials t) as testimonials,
     (select coalesce(jsonb_agg(f order by sort), '[]') from public.faqs f) as faqs,
     (select coalesce(jsonb_agg(jsonb_build_object('slug', slug, 'title', title) order by title), '[]') from public.pages) as pages,
-    (select coalesce(jsonb_agg(s order by sort), '[]') from public.shipping_methods s) as shipping`;
+    (select coalesce(jsonb_agg(s order by sort), '[]') from public.shipping_methods s) as shipping,
+    exists (select 1 from public.products) as open`;
   return row as unknown as {
-    settings: Settings; nav: { id: string; placement: "header" | "footer"; label: string; url: string }[]; banners: Banner[];
+    settings: Settings;
+    /** True once a product is published. Until then the site is purely editorial, as it was before the shop. */
+    open: boolean; nav: { id: string; placement: "header" | "footer"; label: string; url: string }[]; banners: Banner[];
     collections: Collection[]; categories: Category[]; shipping: ShippingMethod[]; pages: { slug: string; title: string }[];
     testimonials: { id: string; author: string; quote: string; source: string; rating: number | null }[];
     faqs: { id: string; question: string; answer: string }[];
@@ -40,5 +43,8 @@ export const getPage = unstable_cache(async (slug: string) => asPublic(async (tx
   return (row ?? null) as { slug: string; title: string; body: string; updated_at: string } | null;
 }), ["page"], { tags: ["content"], revalidate: 3600 });
 
+/** The address is stored on several lines, as it is written on an envelope. */
+export const oneLine = (address: string) => address.split(/\s*\n\s*/).join(" ");
+export const paragraphs = (text: string) => text.split("\n");
 export const whatsappUrl = (number: string, message: string) => `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
-export const directionsUrl = (address: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`Outfits by SARTÉ, ${address}`)}`;
+export const directionsUrl = (address: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`OUTFITS BY SARTÉ, ${oneLine(address)}, India`)}`;

@@ -331,7 +331,7 @@ create unique index newsletter_email_idx on public.newsletter_subscribers (lower
 
 create table public.banners (
   id uuid primary key default gen_random_uuid(),
-  placement text not null check (placement in ('hero', 'feature', 'promo')),
+  placement text not null check (placement in ('hero', 'feature', 'promo', 'lookbook')),
   title text not null default '',
   body text not null default '',
   image text,

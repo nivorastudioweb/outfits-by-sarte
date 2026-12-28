@@ -11,3 +11,9 @@ playwright-report/
 *.tsbuildinfo
 local.log
 dev.log
+dev.log
+stack.log
+local.log
+*.tsbuildinfo
+AGENTS.md
+CLAUDE.md

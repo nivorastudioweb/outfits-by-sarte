@@ -33,7 +33,7 @@ const Trap = () => <div className="absolute -left-[999rem]" aria-hidden><label>L
 export function NewsletterForm() {
   const f = useForm(subscribe), id = useId();
   if (f.state.ok) return <p role="status">{f.state.message}</p>;
-  return <form ref={f.ref} action={f.run} noValidate><Trap /><div className="flex"><label htmlFor={id} className="sr-only">Email address</label><input id={id} name="email" type="email" autoComplete="email" placeholder="Email address" defaultValue={f.value("email")} aria-invalid={!!f.error("email") || undefined} className="min-h-12 min-w-0 flex-1 border border-white/60 bg-transparent px-4 text-base placeholder:text-white/70 focus:outline-2 focus:outline-white" /><button className="btn btn-light rounded-none! px-5!" disabled={f.pending}>{f.pending ? "Joining…" : "Join"}</button></div>
+  return <form ref={f.ref} action={f.run} noValidate><Trap /><div className="flex"><label htmlFor={id} className="sr-only">Email address</label><input id={id} name="email" type="email" autoComplete="email" placeholder="Email address" defaultValue={f.value("email")} aria-invalid={!!f.error("email") || undefined} className="min-h-12 min-w-0 flex-1 border border-white/60 bg-transparent px-4 text-base placeholder:text-white/70 focus:outline-2 focus:outline-white" /><button className="btn border-white! bg-white! text-wine! px-5!" disabled={f.pending}>{f.pending ? "Joining…" : "Join"}</button></div>
     {(f.error("email") || f.state.message) && <p className="mt-2 text-sm" role="alert">{f.error("email") ?? f.state.message}</p>}</form>;
 }
 export function ContactForm({ order }: { order: string }) {

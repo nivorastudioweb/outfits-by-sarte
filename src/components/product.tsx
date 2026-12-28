@@ -27,7 +27,7 @@ export function ProductCard({ product: p, priority = false }: { product: Card; p
   const sizes = "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw";
   return (
     <article className="group relative">
-      <div className="relative aspect-[4/5] overflow-hidden bg-plaster">
+      <div className="relative aspect-[4/5] overflow-hidden bg-paper">
         {p.images[0] && <Image src={p.images[0].url} alt={p.images[0].alt || p.name} fill sizes={sizes} priority={priority} className="object-cover" />}
         {p.images[1] && <Image src={p.images[1].url} alt="" fill sizes={sizes} className="object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100 max-md:hidden" />}
         {(!p.in_stock || p.sale !== null) && <span className={`absolute top-0 left-0 px-3 py-1 text-xs text-white ${p.in_stock ? "bg-red" : "bg-ink"}`}>{p.in_stock ? "Sale" : "Sold out"}</span>}
@@ -35,7 +35,7 @@ export function ProductCard({ product: p, priority = false }: { product: Card; p
       </div>
       <SaveButton id={p.id} name={p.name} className="absolute top-0 right-0 z-10 bg-white/85" />
       <div className="pt-3">
-        <h3 className="font-sans text-base leading-snug"><Link href={`/products/${p.slug}`} className="after:absolute after:inset-0">{p.name}</Link></h3>
+        <h3 className="text-[1.375rem] leading-tight"><Link href={`/products/${p.slug}`} className="after:absolute after:inset-0">{p.name}</Link></h3>
         <p className="mt-0.5 text-sm"><Price price={p.price} sale={p.sale} /></p>
         {p.colors.length > 1 && <p className="mt-1 text-xs text-muted">{p.colors.length} colours</p>}
       </div>
@@ -65,7 +65,7 @@ function QuickView({ slug, name, onClose }: { slug: string; name: string; onClos
           <><div className="skeleton aspect-[4/5]" /><div className="grid content-start gap-4 p-8 pt-16"><div className="skeleton h-9 w-3/4" /><div className="skeleton h-5 w-1/3" /><div className="skeleton h-28" /></div></>
         ) : (
           <>
-            <div className="relative aspect-[4/5] bg-plaster max-md:aspect-square">{product.images[0] && <Image src={product.images[0].url} alt={product.images[0].alt} fill sizes="(max-width: 768px) 100vw, 31rem" className="object-cover object-top" />}</div>
+            <div className="relative aspect-[4/5] bg-paper max-md:aspect-square">{product.images[0] && <Image src={product.images[0].url} alt={product.images[0].alt} fill sizes="(max-width: 768px) 100vw, 31rem" className="object-cover object-top" />}</div>
             <div className="grid content-start gap-5 p-6 md:p-10 md:pt-14">
               <div><h2 className="text-2xl">{product.name}</h2><p className="mt-2 text-lg"><Price price={product.price} sale={product.sale} /></p></div>
               {product.summary && <p>{product.summary}</p>}
@@ -116,7 +116,7 @@ export function PurchasePanel({ product, compact = false, onAdded, onColor }: { 
         <fieldset aria-describedby={ask && !chosen ? "size-help" : undefined}>
           <legend className="mb-2 flex w-full justify-between text-sm"><span>Size{size && <>: <span className="font-medium">{size}</span></>}</span><Link href="/size-guide" className="link">Size guide</Link></legend>
           <div className="flex flex-wrap gap-2">{inColor.map((v) => (
-            <label key={v.id} className={`relative grid h-12 min-w-14 place-items-center border px-3 has-checked:border-velvet has-checked:bg-velvet has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-velvet ${v.stock ? "border-line hover:border-ink" : "cursor-not-allowed border-line text-muted line-through"}`}>
+            <label key={v.id} className={`relative grid h-12 min-w-14 place-items-center border px-3 has-checked:border-wine has-checked:bg-wine has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-wine ${v.stock ? "border-line hover:border-ink" : "cursor-not-allowed border-line text-muted line-through"}`}>
               <input type="radio" name={`size-${product.id}`} className="sr-only" disabled={!v.stock} checked={size === v.size} onChange={() => { setSize(v.size); setQuantity(1); setAsk(false); }} />
               {v.size}{!v.stock && <span className="sr-only"> sold out</span>}
             </label>))}</div>
@@ -154,16 +154,16 @@ export function ProductView({ product, children }: { product: Product; children:
           onScroll={(e) => { const el = e.currentTarget; if (el.scrollWidth > el.clientWidth) setActive(Math.round(el.scrollLeft / el.clientWidth)); }}>
           {images.map((m, i) => (
             <li key={m.url + i} className={`w-full flex-none snap-start ${images.length % 2 === 1 && i === 0 ? "lg:col-span-2" : ""}`}>
-              <button type="button" className="relative block aspect-[4/5] w-full cursor-zoom-in bg-plaster" onClick={() => { setActive(i); setZoom(true); }} aria-label={`Enlarge image ${i + 1} of ${images.length}`}>
+              <button type="button" className="relative block aspect-[4/5] w-full cursor-zoom-in bg-paper" onClick={() => { setActive(i); setZoom(true); }} aria-label={`Enlarge image ${i + 1} of ${images.length}`}>
                 <Image src={m.url} alt={m.alt || product.name} fill priority={i === 0} quality={85} sizes="(max-width: 1024px) 100vw, 58vw" className="object-cover" />
               </button>
             </li>))}
-          {images.length === 0 && <li className="grid aspect-[4/5] w-full place-items-center bg-plaster text-muted lg:col-span-2">Photographs coming soon</li>}
+          {images.length === 0 && <li className="grid aspect-[4/5] w-full place-items-center bg-paper text-muted lg:col-span-2">Photographs coming soon</li>}
         </ul>
         {images.length > 1 && <p className="px-5 pt-3 text-sm text-muted lg:hidden" aria-hidden>{active + 1} of {images.length}</p>}
       </div>
       <div className="pt-8 lg:sticky lg:top-24 lg:self-start lg:pt-0">
-        <div className="flex items-start justify-between gap-4"><h1 className="text-2xl">{product.name}</h1><SaveButton id={product.id} name={product.name} className="-mt-1 -mr-3" /></div>
+        <div className="flex items-start justify-between gap-4"><h1 className="text-[clamp(2.5rem,1.8rem+2vw,3.75rem)] leading-[0.95]">{product.name}</h1><SaveButton id={product.id} name={product.name} className="-mt-1 -mr-3" /></div>
         <p className="mt-2 text-lg"><Price price={product.price} sale={product.sale} /></p>
         {product.summary && <p className="mt-5">{product.summary}</p>}
         <div className="mt-8"><PurchasePanel product={product} onColor={show} /></div>

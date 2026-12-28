@@ -13,7 +13,7 @@ export function Dialog({ open, onClose, label, className, children }: { open: bo
     return () => { document.body.style.overflow = ""; };
   }, [open]);
   return (
-    <dialog ref={ref} aria-label={label} className={className} onClose={() => { document.body.style.overflow = ""; onClose(); }}
+    <dialog ref={ref} aria-label={label} className={`ui ${className}`} onClose={() => { document.body.style.overflow = ""; onClose(); }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       {children}
     </dialog>

@@ -23,7 +23,7 @@ export function BagLines({ lines }: { lines: BagLine[] }) {
     <ul className="divide-y divide-line">
       {lines.map((l) => (
         <li key={l.variant_id} className="flex gap-4 py-5">
-          <Link href={`/products/${l.slug}`} className="relative block aspect-[4/5] w-24 flex-none bg-plaster">{l.image && <Image src={l.image} alt={l.alt} fill sizes="6rem" className="object-cover" />}</Link>
+          <Link href={`/products/${l.slug}`} className="relative block aspect-[4/5] w-24 flex-none bg-paper">{l.image && <Image src={l.image} alt={l.alt} fill sizes="6rem" className="object-cover" />}</Link>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex justify-between gap-3"><Link href={`/products/${l.slug}`} className="hover:underline">{l.name}</Link><span className="tabular-nums">{formatPaise(l.unit * l.quantity)}</span></div>
             {(l.color || l.size) && <p className="text-sm text-muted">{[l.color, l.size].filter(Boolean).join(", ")}</p>}

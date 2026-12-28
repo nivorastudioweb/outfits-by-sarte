@@ -10,9 +10,9 @@ export async function proxy(request: NextRequest) {
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
-    "style-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     `img-src 'self' data: blob: ${media} https://*.razorpay.com`,
-    "font-src 'self'",
+    "font-src 'self' https://fonts.gstatic.com",
     `connect-src 'self' https://*.razorpay.com${dev ? " ws:" : ""}`,
     "frame-src https://*.razorpay.com https://www.google.com",
     "media-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self' https://*.razorpay.com", "frame-ancestors 'none'",
@@ -44,4 +44,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|images/|videos/|zari.svg|icon.svg|robots.txt|sitemap.xml|api/webhooks).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|images/|videos/|icon.svg|robots.txt|sitemap.xml|api/webhooks).*)"] };

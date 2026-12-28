@@ -2,8 +2,8 @@
 -- Products are unpublished drafts with no price: the owner completes and publishes them.
 
 insert into public.settings (key, value) values
-('store', '{"name":"Outfits by SARTÉ","phone":"+91 94693 67861","whatsapp":"919469367861","email":"","address":"Post Office Lane, near Cafe Morals, Ikhrajpora, Rajbagh, Srinagar, Jammu and Kashmir 190008","hours":"","gstin":"","currency":"INR"}'),
-('home', '{"headline":"Dress beyond the expected","intro":"Velvet, zari and hand-finished embroidery from a boutique in Rajbagh, Srinagar.","brand_title":"Come closer","brand_body":"The right piece can change the way a moment feels. SARTÉ brings a considered selection of fashion into one boutique, where you can take your time, look closer and find what speaks to you."}'),
+('store', '{"name":"Outfits by SARTÉ","phone":"+91 94693 67861","whatsapp":"919469367861","email":"","address":"Post Office Lane, near Cafe Morals,\nIkhrajpora, Rajbagh, Srinagar,\nJammu and Kashmir 190008","hours":"","gstin":"","currency":"INR"}'),
+('home', '{"intro":"Explore a curated boutique experience where distinctive ensembles and considered details take centre stage."}'),
 ('announcement', '{"text":"","link":"","active":false}'),
 ('tax', '{"rate_bps":0,"inclusive":true}'),
 ('checkout', '{"cod_enabled":false}'),
@@ -15,9 +15,9 @@ insert into public.categories (slug, name, description, image, sort) values
 ('occasion', 'Occasion', 'Layered embellishment for ceremonies and celebrations.', '/images/bridal-detail.jpg', 3);
 
 insert into public.collections (slug, name, note, description, image, image_alt, secondary_image, secondary_alt, featured, sort) values
-('colour-in-full', 'Colour, in full', 'A study in jewel-toned blue', 'A richly coloured look, framed by considered embroidery and the soft sheen of velvet.', '/images/teal-seated.png', 'Teal velvet ensemble with gold-toned embroidery, photographed seated', '/images/teal-velvet.png', 'Teal velvet ensemble with gold-toned embroidery, photographed in profile', true, 1),
-('the-occasion-edit', 'The occasion edit', 'A closer look at ceremonial dressing', 'Layered embellishment, soft drape and a quiet play of light.', '/images/bridal-detail.jpg', 'Formal ivory ensemble with layered gold-toned embellishment and a sheer veil', '/images/bridal-veil.jpg', 'Embellished green and gold veil over an ivory ensemble beneath a chandelier', true, 2),
-('details-worth-a-closer-look', 'Details worth a closer look', 'Embroidery, texture, finish', 'From the line of the neckline to the finish at the cuff, the small details make this look.', '/images/navy-detail.png', 'Gold embroidery and green edging on a dark outfit, photographed up close', '/images/navy-editorial.png', 'Dark ensemble with gold embroidery in a wood-lined interior', true, 3);
+('colour-in-full', 'Colour, in full', 'A study in jewel-toned blue', 'A richly coloured look, framed by considered embroidery and the soft sheen of velvet. Ask the boutique about the pieces currently available in this edit.', '/images/teal-seated.png', 'Teal velvet ensemble with gold-toned embroidery, photographed in a boutique setting', '/images/teal-velvet.png', 'Teal velvet ensemble with gold-toned embroidery, photographed in profile', true, 1),
+('the-occasion-edit', 'The occasion edit', 'A closer look at ceremonial dressing', 'Layered embellishment, soft drape and a quiet play of light come together in this occasionwear story. Contact SARTÉ to ask about current availability.', '/images/bridal-detail.jpg', 'Close view of a formal ivory ensemble with layered gold-toned embellishment and a sheer veil', '/images/bridal-veil.jpg', 'Ivory formal ensemble with a sheer embellished veil beneath warm chandelier light', true, 2),
+('details-worth-a-closer-look', 'Details worth a closer look', 'Embroidery, texture, finish', 'From the line of the neckline to the finish at the cuff, the small details make this look. Enquire with the boutique for information about the pieces pictured.', '/images/navy-detail.png', 'Gold embroidery and green edging on a deep navy outfit, photographed up close', '/images/navy-editorial.png', 'Navy ensemble with gold embroidery, photographed in a wood-lined interior', true, 3);
 
 insert into public.products (slug, name, summary, category_id, featured) values
 ('teal-velvet-kurta-set', 'Teal velvet kurta with organza dupatta', 'Teal velvet with a zari neckline and cuffs, shown with a midnight organza dupatta.', (select id from public.categories where slug = 'velvet'), true),
@@ -49,10 +49,21 @@ select c.id, p.id from (values
 ) as v(c, p) join public.collections c on c.slug = v.c join public.products p on p.slug = v.p;
 
 insert into public.banners (placement, title, body, image, image_alt, link_label, link_url, sort) values
-('hero', 'Teal velvet', '', '/images/teal-velvet.png', 'Teal velvet kurta with a gold embroidered neckline', '', '/collections/colour-in-full', 1),
-('hero', 'Red and zari', '', '/images/red-ensemble.png', 'Red kurta with black and gold trim', '', '/collections/details-worth-a-closer-look', 2),
-('hero', 'Navy and gold', '', '/images/navy-seated.png', 'Navy kurta and shawl with gold embroidery', '', '/collections/details-worth-a-closer-look', 3),
-('feature', 'The occasion edit', 'Layered embellishment, soft drape and a quiet play of light.', '/images/bridal-detail.jpg', 'Hennaed hand holding roses against green and gold embroidery', 'See the edit', '/collections/the-occasion-edit', 1);
+('hero', E'DRESS BEYOND\nTHE EXPECTED.', 'Discover a world of distinctive fashion and thoughtfully curated ensembles.', '/images/teal-velvet.png', 'A teal velvet ensemble with intricate gold-toned embroidery, photographed in profile', 'Explore collections', '/collections', 1),
+('feature', E'Beyond\nthe ordinary.', 'Distinctive colour. Considered detail. A look that feels entirely your own.', '/images/red-ensemble.png', 'A flowing red ensemble with dark embroidered details in a warm boutique interior', 'Enter the lookbook', '/lookbook', 1);
+
+-- The lookbook gallery. The home page shows the first five.
+insert into public.banners (placement, image, image_alt, title, sort) values
+('lookbook', '/images/teal-velvet.png', 'Side portrait in a teal velvet ensemble with ornate neckline embroidery', 'Velvet in jewel tones', 1),
+('lookbook', '/images/red-detail.png', 'Close view of red fabric and black and gold embroidered trim', 'A study in red', 2),
+('lookbook', '/images/navy-balcony.png', 'Navy ensemble with pale embroidery in a wood-lined interior', 'A quiet statement', 3),
+('lookbook', '/images/bridal-detail.jpg', 'Formal ivory outfit with gold embellishment and a sheer veil', 'Ceremonial layers', 4),
+('lookbook', '/images/teal-seated.png', 'Teal and midnight blue ensemble with gold details, photographed seated', 'Colour, in full', 5),
+('lookbook', '/images/navy-detail.png', 'Gold embroidered front panel and sleeve on a deep navy outfit', 'The details', 6),
+('lookbook', '/images/red-ensemble.png', 'Red embroidered outfit in a warm, softly lit boutique interior', 'A note in red', 7),
+('lookbook', '/images/silver-blue-embroidery.jpg', 'Silver-toned garment with turquoise embroidery and a pale blue sheer drape', 'Soft light, fine finish', 8),
+('lookbook', '/images/navy-editorial.png', 'Navy outfit with embroidered borders in a warmly lit wood interior', 'The embroidered line', 9),
+('lookbook', '/images/bridal-veil.jpg', 'Embellished veil over an ivory formal ensemble beneath warm chandelier light', 'An occasion, remembered', 10);
 
 insert into public.testimonials (author, quote, source, rating) values
 ('Sumaica Mehraj', 'One stop shop for luxury ensemble. Irresistible collection. Handmade with love.', 'Google review', 5);
@@ -62,11 +73,10 @@ insert into public.faqs (question, answer, sort) values
 ('Can I collect my order from the boutique?', 'Yes. In-store pickup is available alongside delivery. Call or message us to arrange a time.', 2),
 ('How do I ask about a piece I saw in a photograph?', 'Send us a message on WhatsApp or use the contact form and tell us which photograph you mean.', 3);
 
+-- Shop, account and bag links are added by the site itself once a product is published.
 insert into public.nav_links (placement, label, url, sort) values
-('header', 'New in', '/new', 1), ('header', 'Shop', '/shop', 2), ('header', 'Collections', '/collections', 3),
-('header', 'Lookbook', '/lookbook', 4), ('header', 'About', '/about', 5),
-('footer', 'Contact', '/contact', 1), ('footer', 'Questions', '/faq', 2), ('footer', 'Track an order', '/track', 3),
-('footer', 'Size guide', '/size-guide', 4), ('footer', 'Customer reviews', '/reviews', 5);
+('header', 'Collections', '/collections', 1), ('header', 'Lookbook', '/lookbook', 2), ('header', 'About', '/about', 3), ('header', 'Contact', '/contact', 4),
+('footer', 'Collections', '/collections', 1), ('footer', 'Lookbook', '/lookbook', 2), ('footer', 'About SARTÉ', '/about', 3), ('footer', 'Customer review', '/reviews', 4);
 
 -- Left empty and unpublished on purpose. These need the owner's decisions.
 insert into public.pages (slug, title) values

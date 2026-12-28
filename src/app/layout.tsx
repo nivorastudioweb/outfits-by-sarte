@@ -1,19 +1,31 @@
 import type { Metadata, Viewport } from "next";
-import { Hanken_Grotesk, Marcellus } from "next/font/google";
 import { connection } from "next/server";
 import "./globals.css";
 
-const display = Marcellus({ weight: "400", subsets: ["latin"], variable: "--font-marcellus", display: "swap" });
-const body = Hanken_Grotesk({ subsets: ["latin", "latin-ext"], variable: "--font-hanken", display: "swap" });
-
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
-  title: { default: "Outfits by SARTÉ | Fashion boutique in Srinagar", template: "%s | Outfits by SARTÉ" },
+  title: { default: "Outfits by SARTÉ | Fashion boutique in Rajbagh, Srinagar", template: "%s | Outfits by SARTÉ" },
+  description: "Discover Outfits by SARTÉ, a fashion boutique in Rajbagh, Srinagar. Explore the lookbook and enquire about current pieces directly.",
+  openGraph: {
+    title: "Outfits by SARTÉ — The art of getting dressed",
+    description: "A considered fashion boutique experience in Rajbagh, Srinagar.",
+    type: "website",
+    images: [{ url: "/images/teal-seated.png", alt: "A teal velvet ensemble from Outfits by SARTÉ" }],
+  },
 };
-export const viewport: Viewport = { themeColor: "#ffffff" };
+export const viewport: Viewport = { themeColor: "#f5f1e9" };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // The security policy carries a fresh nonce per request, so every page renders on request. Data stays cached.
   await connection();
-  return <html lang="en-IN" className={`${display.variable} ${body.variable}`} suppressHydrationWarning><body>{children}</body></html>;
+  return (
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
 }
