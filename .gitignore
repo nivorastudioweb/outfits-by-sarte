@@ -5,3 +5,8 @@ out/
 .env*
 !.env.example
 npm-debug.log*
+.local/
+test-results/
+playwright-report/
+*.tsbuildinfo
+local.log
