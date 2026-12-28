@@ -1,0 +1,1 @@
+export default function Loading() { return <div aria-busy="true" className="grid gap-6"><p className="sr-only" role="status">Loading</p><div className="skeleton h-10 w-60" /><div className="skeleton h-28" /><div className="skeleton h-72" /></div>; }

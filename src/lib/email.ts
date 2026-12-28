@@ -22,8 +22,8 @@ export async function sendOrderEmail(orderId: string, kind: Kind) {
     }[kind];
     const link = `${env.siteUrl}/order/${order.access_token}`;
     const items = (order.items as { name: string; size: string; color: string; quantity: number; unit_price_paise: number }[])
-      .map((i) => `<tr><td style="padding:8px 0;border-bottom:1px solid #c9d1cd">${esc(i.name)}${[i.size, i.color].filter(Boolean).length ? `<br><small>${esc([i.color, i.size].filter(Boolean).join(", "))}</small>` : ""}</td><td align="right" style="border-bottom:1px solid #c9d1cd">${i.quantity} × ${formatPaise(i.unit_price_paise)}</td></tr>`).join("");
-    const html = `<div style="font-family:Arial,sans-serif;color:#0c2328;max-width:560px;margin:auto;padding:24px"><p style="font-size:22px;font-family:Georgia,serif">Outfits by SARTÉ</p><p>Hello ${esc(order.customer_name)},</p><p>${esc(text.line)}</p><table width="100%" cellspacing="0">${items}<tr><td style="padding:12px 0"><strong>Total</strong></td><td align="right"><strong>${formatPaise(order.total_paise)}</strong></td></tr></table><p><a href="${link}" style="color:#0f4a55">View your order</a></p></div>`;
+      .map((i) => `<tr><td style="padding:8px 0;border-bottom:1px solid #d9d0c4">${esc(i.name)}${[i.size, i.color].filter(Boolean).length ? `<br><small>${esc([i.color, i.size].filter(Boolean).join(", "))}</small>` : ""}</td><td align="right" style="border-bottom:1px solid #d9d0c4">${i.quantity} × ${formatPaise(i.unit_price_paise)}</td></tr>`).join("");
+    const html = `<div style="font-family:Arial,sans-serif;color:#211c1a;max-width:560px;margin:auto;padding:24px"><p style="font-size:22px;font-family:Georgia,serif">Outfits by SARTÉ</p><p>Hello ${esc(order.customer_name)},</p><p>${esc(text.line)}</p><table width="100%" cellspacing="0">${items}<tr><td style="padding:12px 0"><strong>Total</strong></td><td align="right"><strong>${formatPaise(order.total_paise)}</strong></td></tr></table><p><a href="${link}" style="color:#451d2b">View your order</a></p></div>`;
 
     const settings = env.email;
     if (!settings) { await log("not_configured", ""); return; }
