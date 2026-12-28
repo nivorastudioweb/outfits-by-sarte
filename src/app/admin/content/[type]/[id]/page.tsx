@@ -23,7 +23,7 @@ export default async function EditContent({ params }: { params: Promise<{ type: 
   const title = fresh ? `Add a ${t.singular}` : String(row[t.title] || `Edit ${t.singular}`).replace(/\n/g, " ");
   return (
     <>
-      <PageHead title={title} back={[`/admin/content/${type}`, t.label]}>{t.view && !fresh && !!row.active && <Link href={t.view + row.slug} target="_blank" className="link text-sm">See it on the site</Link>}</PageHead>
+      <PageHead title={title} back={[`/admin/content/${type}`, t.label]}>{t.view && !fresh && !!row.active && <Link prefetch={false} href={t.view + row.slug} target="_blank" className="link text-sm">See it on the site</Link>}</PageHead>
       <ActionForm action={saveContent} hidden={{ type, id: fresh ? "" : id }} button="Save" className="grid max-w-2xl gap-6">
         {t.fields.map((f) => {
           const v = row[f.name], label = f.required || f.kind === "check" ? f.label : `${f.label} (optional)`;

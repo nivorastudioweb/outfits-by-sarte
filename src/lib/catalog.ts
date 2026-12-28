@@ -56,6 +56,7 @@ export async function listProducts(f: Filters): Promise<{ items: Card[]; total: 
       : f.sort === "name" ? tx`p.name` : f.ids ? tx`array_position(${f.ids}::uuid[], p.id)` : tx`p.published_at desc`;
     const rows = await tx`select ${cardColumns(tx)}, count(*) over ()::int as total from public.products p
       where ${where(tx, f)} order by ${order}, p.id limit ${perPage} offset ${((f.page ?? 1) - 1) * perPage}`;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the count is dropped from each card
     return { items: rows.map(({ total: _total, ...card }) => card as Card), total: rows[0]?.total ?? 0 };
   });
 }

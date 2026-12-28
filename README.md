@@ -1,74 +1,57 @@
-# Outfits by SARTÉ — Demo
+# Outfits by SARTÉ
 
-A responsive editorial catalogue and direct-enquiry website for the Srinagar boutique. The project uses the supplied fashion photography and two supplied video clips. Collection pages are presented as photo stories; the site does not imply that pictured pieces are currently in stock.
+The SARTÉ boutique website, with a shop, customer accounts and an admin panel behind it. The public pages keep the original design. `src/app/original.css` is the original stylesheet, unchanged, and nothing should be edited in it.
 
-## Pages
+Built with Next.js, React, TypeScript, GSAP, Postgres on Supabase, Razorpay for payments and Resend for order emails.
 
-- `/` — Home
-- `/collections` — Editorial collection stories
-- `/collections/colour-in-full` — Teal look story
-- `/collections/the-occasion-edit` — Occasionwear photo story
-- `/collections/details-worth-a-closer-look` — Embroidery and finish story
-- `/about` — Boutique introduction
-- `/lookbook` — Photo gallery and two boutique clips
-- `/reviews` — The one supplied Google review
-- `/contact` — Address, map, phone and WhatsApp enquiry
+**To put it online, follow [docs/SETUP.md](docs/SETUP.md).**
 
-## Run locally
+## How the shop appears
 
-Requires Node.js 20.9 or newer.
+Until the first piece is published in the admin panel, the site looks exactly as it did before. After that, these appear: a Shop link, search, account and bag icons in the header, a Shop button in the phone menu, shop links in the footer, and a "Pieces in this edit" row on collection pages that have pieces.
+
+## Run it on your computer
+
+Needs Node.js 24. Nothing else: a small stand-in for Supabase is included, for development only.
 
 ```bash
 npm install
-npm run dev
+cp .env.example .env.local
+npm run local            # leave running: database, sign-in, image storage
+npm run dev              # in a second terminal, then open http://localhost:3000
 ```
 
-Open `http://localhost:3000`.
+`npm run local:fixtures` adds made-up prices, stock and test accounts so every screen can be tried. The accounts are listed at the top of `scripts/local-fixtures.ts`. It refuses to run against anything but a local database. Confirmation emails land at http://127.0.0.1:54321/mailbox. To start again from an empty database, stop `npm run local` and delete the `.local` folder.
 
-## Build and deploy
+## Checks
 
 ```bash
+npm run typecheck
+npm run lint
+npm test                 # needs npm run local
 npm run build
-npm start
+npm run test:e2e         # needs npm run local and a fresh build; uses Microsoft Edge
 ```
 
-### GitHub and Vercel demo
+The browser tests pay through a stand-in for Razorpay on this computer. They never contact Razorpay.
 
-The project folder and suggested repository name are `outfits-by-sarte-demo`.
+## Where things are
 
-1. Create a GitHub repository named `outfits-by-sarte-demo` and push this folder to its `main` branch.
-2. In Vercel, import that GitHub repository. Vercel detects Next.js and uses `npm run build` automatically.
-3. After the first deploy, set `NEXT_PUBLIC_SITE_URL` to the Vercel production URL in the project settings and redeploy so canonical URLs and the sitemap use the live address.
+| Folder | What it holds |
+| --- | --- |
+| `src/app/(store)/(site)` | The original pages: home, collections, lookbook, about, reviews, contact |
+| `src/app/(store)/(shop)` | Shop, product, bag, checkout, account, policies, help |
+| `src/app/admin` | The admin panel |
+| `src/actions` | Everything a form or button can do on the server |
+| `src/lib` | Database access, sign-in and roles, payments, emails, prices |
+| `supabase/migrations` | The database: tables, rules, access policies, first content |
+| `tests` | Unit, database and browser tests |
 
-The generated Vercel URL is the public demo link. This site uses no server secrets or database credentials.
+## Rules the code keeps
 
-### Netlify
-
-This is a Next.js app, so deploy it through Netlify's Next.js runtime rather than the static drag-and-drop uploader.
-
-1. Extract the ZIP and push the project folder to a Git provider, or open the folder with the Netlify CLI and link it to your site.
-2. Import the repository in Netlify. The included `netlify.toml` sets the build command; Netlify detects and configures its Next.js adapter automatically.
-3. Set `NEXT_PUBLIC_SITE_URL` in the site's environment variables to the verified public domain. The sitemap and canonical/Open Graph URLs use this value.
-4. Deploy. Netlify runs `npm run build` from the project root.
-
-No production domain was supplied, so none is assumed in the project. The same source also runs on other Node.js hosts that support Next.js.
-
-## Stack
-
-Next.js App Router, React, TypeScript, GSAP with ScrollTrigger, Lucide React, and custom CSS. Next Image serves responsive, optimized local photography. No commerce backend or checkout is included.
-
-## Editorial interactions
-
-The home hero uses the supplied SARTÉ boutique film on desktop when motion is allowed. Its still image remains visible until playback begins and acts as the fallback. Compact screens and reduced-motion preferences keep the still image and do not load the hero film. The Lookbook retains both supplied clips with native controls.
-
-Collection stories stay editorial rather than acting as a live product catalogue. Hovering or focusing a story image reveals a second supplied photograph only where the pair shows the same look. Product details and availability remain direct enquiries with the boutique.
-
-## Owner details still needed
-
-- Confirmed domain for canonical metadata and sitemap output.
-- Official logo and social accounts, if they should appear.
-- Actual catalogue data, product names, prices, sizes, availability, and product-specific care details.
-- Confirmed opening hours, delivery terms, and return/exchange policy.
-- Brand history or founder details, if the About page should include them.
-
-The current tagline and editorial story names are proposed site copy. They are not presented as verified official brand lines or live product categories. The images and clips are supplied boutique assets. The only displayed review is the supplied Sumaica Mehraj review, with a 5.0 rating from one review.
+- Prices, stock and totals come from the database, never from the browser. The database refuses an order whose total does not match.
+- An order becomes paid only through Razorpay's signed response or signed notice. Reaching the success page changes nothing.
+- Unpaid orders hold stock for 30 minutes. A repeated click or notice cannot create a second order or payment.
+- Roles are checked on the server and again by row-level security in the database.
+- Uploaded photographs are read, resized and saved again as WebP. Anything that is not a photograph is refused.
+- Money is stored as whole paise.

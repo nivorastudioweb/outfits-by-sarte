@@ -22,10 +22,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="ui min-h-dvh lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
       <a className="skip-link" href="#main">Skip to content</a>
-      <aside className="bg-paper p-5 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:bg-wine-deep lg:p-6 lg:text-white">
-        <div className="mb-4 flex items-baseline justify-between lg:mb-8 lg:block"><Link href="/admin" className="font-display text-2xl tracking-[0.06em]">SARTÉ</Link><p className="text-xs opacity-75">Admin panel</p></div>
+      <aside className="bg-paper p-5 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:bg-wine-deep lg:px-6 lg:py-5 lg:text-white">
+        <div className="mb-4 flex items-baseline justify-between lg:mb-5 lg:block"><Link href="/admin" className="font-display text-2xl tracking-[0.06em]">SARTÉ</Link><p className="text-xs opacity-75">Admin panel</p></div>
         <AdminNav groups={groups} />
-        <div className="mt-6 flex flex-wrap items-center gap-x-5 border-t border-line pt-4 text-sm lg:mt-auto lg:grid lg:border-white/20"><p className="max-w-full truncate text-xs opacity-75" title={viewer.email}>{viewer.email}, {viewer.role}</p><Link href="/" className="link py-2">View the site</Link><form action={signOut}><button className="link py-2">Sign out</button></form></div>
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 border-t border-line pt-4 text-sm lg:mt-auto lg:pt-3 lg:grid lg:border-white/20"><p className="max-w-full truncate text-xs opacity-75" title={viewer.email}>{viewer.email}, {viewer.role}</p><Link href="/" className="link py-2">View the site</Link><form action={signOut}><button className="link py-2">Sign out</button></form></div>
       </aside>
       <main id="main" className="min-w-0 p-5 pb-24 md:p-10">{children}</main>
     </div>

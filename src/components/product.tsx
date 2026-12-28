@@ -149,7 +149,7 @@ export function ProductView({ product, children }: { product: Product; children:
   };
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(22rem,1fr)] lg:gap-14">
-      <div className="max-lg:-mx-[clamp(1.25rem,4vw,4rem)]">
+      <div className="max-lg:-mx-[5.1vw]">
         <ul ref={strip} className={`flex snap-x snap-mandatory overflow-x-auto lg:grid lg:gap-4 lg:overflow-visible ${images.length > 1 ? "lg:grid-cols-2" : ""}`}
           onScroll={(e) => { const el = e.currentTarget; if (el.scrollWidth > el.clientWidth) setActive(Math.round(el.scrollLeft / el.clientWidth)); }}>
           {images.map((m, i) => (

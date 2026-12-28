@@ -3,7 +3,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "./env";
 
 /** Thin client for Razorpay's REST API. Card data never touches this server: Razorpay's own window collects it. */
-const API = process.env.NODE_ENV !== "production" && process.env.RAZORPAY_API_BASE ? process.env.RAZORPAY_API_BASE : "https://api.razorpay.com/v1";
+/** Tests may point this at a stand-in, but only one on this machine. */
+const local = process.env.RAZORPAY_API_BASE;
+const API = local && ["127.0.0.1", "localhost"].includes(new URL(local).hostname) ? local : "https://api.razorpay.com/v1";
 export const PROVIDER = "razorpay";
 
 async function call<T>(path: string, init?: { body: object; idempotencyKey?: string }): Promise<T> {

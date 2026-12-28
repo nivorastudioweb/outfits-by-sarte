@@ -25,7 +25,8 @@ export async function proxy(request: NextRequest) {
   headers.set("x-path", request.nextUrl.pathname);
   let response = NextResponse.next({ request: { headers } });
 
-  if (request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) {
+  // A page loaded ahead of a click does not need the session refreshed. The page itself still checks who is asking.
+  if (!request.headers.has("next-router-prefetch") && request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) {
     const client = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
       cookies: {
         getAll: () => request.cookies.getAll(),

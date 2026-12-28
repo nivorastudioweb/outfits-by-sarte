@@ -81,7 +81,11 @@ describe("placing orders", () => {
     expect(await stock()).toBe(0);
   });
   it("refuses cash on delivery until the owner allows it", async () => {
-    await expect(order(await bag(), { pay: "cod" })).rejects.toThrow("COD_DISABLED");
+    const [{ value }] = await sql`select value from settings where key = 'checkout'`;
+    await sql`update settings set value = '{"cod_enabled":false}' where key = 'checkout'`;
+    try {
+      await expect(order(await bag(), { pay: "cod" })).rejects.toThrow("COD_DISABLED");
+    } finally { await sql`update settings set value = ${sql.json(value)} where key = 'checkout'`; }
   });
   it("returns stock once when a payment window lapses", async () => {
     const id = await order(await bag());

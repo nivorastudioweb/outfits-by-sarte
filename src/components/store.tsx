@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { addToBag, setQuantity, toggleWishlist } from "@/actions/shop";
+import { addToBag, setQuantity, setWishlist } from "@/actions/shop";
 import type { Bag } from "@/lib/bag";
 
 type Toast = { id: number; text: string; bad?: boolean };
@@ -31,6 +31,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [bagOpen, setBagOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const next = useRef(1);
+  // Counts changes made here, so a page-load reply that started before one cannot undo it on screen.
+  const changes = useRef(0);
   const router = useRouter();
   const path = usePathname();
 
@@ -41,9 +43,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refresh = useCallback(async () => {
+    const before = changes.current;
     try {
       const data = await (await fetch("/api/me", { cache: "no-store" })).json();
-      setBag(data.bag); setSaved(new Set(data.saved)); setPerson({ ready: true, signedIn: data.signedIn, staff: data.staff });
+      if (changes.current === before) { setBag(data.bag); setSaved(new Set(data.saved)); }
+      setPerson({ ready: true, signedIn: data.signedIn, staff: data.staff });
     } catch { setPerson((p) => ({ ...p, ready: true })); }
   }, []);
 
@@ -54,7 +58,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [path, refresh]);
 
   const add = useCallback(async (variantId: string, quantity: number, open = true) => {
-    setBusy(true);
+    setBusy(true); changes.current++;
     try {
       const result = await addToBag(variantId, quantity);
       setBag(result.bag);
@@ -66,19 +70,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const change = useCallback(async (variantId: string, quantity: number) => {
-    setBusy(true);
+    setBusy(true); changes.current++;
     try { const result = await setQuantity(variantId, quantity); setBag(result.bag); if (result.error) toast(result.error, true); }
     catch { toast(OFFLINE, true); } finally { setBusy(false); }
   }, [toast]);
 
   const save = useCallback(async (productId: string, name: string) => {
+    changes.current++;
     try {
-      const result = await toggleWishlist(productId);
+      const result = await setWishlist(productId, !saved.has(productId));
       if ("signIn" in result) { router.push(`/login?next=${encodeURIComponent(path)}&why=wishlist`); return; }
       setSaved((s) => { const copy = new Set(s); if (result.saved) copy.add(productId); else copy.delete(productId); return copy; });
       toast(result.saved ? `${name} is in your wishlist.` : `${name} was removed from your wishlist.`);
     } catch { toast(OFFLINE, true); }
-  }, [path, router, toast]);
+  }, [path, router, saved, toast]);
 
   const value = useMemo(() => ({ bag, ...person, saved, busy, bagOpen, setBagOpen, add, change, save, toast, refresh }), [bag, person, saved, busy, bagOpen, add, change, save, toast, refresh]);
   return (

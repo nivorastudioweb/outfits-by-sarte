@@ -8,7 +8,7 @@ import { Totals } from "@/components/order-view";
 import { Field } from "@/components/forms";
 import { allows, requireStaff } from "@/lib/auth";
 import { asUser } from "@/lib/db";
-import { formatMoment, statusLabel } from "@/lib/format";
+import { formatMoment } from "@/lib/format";
 import { formatPaise } from "@/lib/money";
 import { orderForStaff } from "@/lib/orders";
 export const metadata = { title: "Order" };
@@ -28,17 +28,17 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const a = o.shipping_address;
   return (
     <>
-      <PageHead title={`Order ${o.number}`} back={["/admin/orders", "All orders"]} note={<>Placed {formatMoment(o.created_at)}. <Pill status={o.status} /> <Pill status={o.payment_status} /></>}><Link href={`/order/${o.access_token}`} className="link text-sm" target="_blank">See what the customer sees</Link></PageHead>
+      <PageHead title={`Order ${o.number}`} back={["/admin/orders", "All orders"]} note={<>Placed {formatMoment(o.created_at)}. <Pill status={o.status} /> <Pill status={o.payment_status} /></>}><Link prefetch={false} href={`/order/${o.access_token}`} className="link text-sm" target="_blank">See what the customer sees</Link></PageHead>
       {o.needs_attention && <div className="mb-6 border border-red bg-white p-5"><p className="mb-3 font-medium text-red">{o.needs_attention}</p><ActionForm action={clearAttention} hidden={{ id: o.id }} button="Mark as dealt with" buttonClass="btn btn-line btn-sm" className="grid gap-3" /></div>}
       <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
         <div className="grid content-start gap-6">
-          <Panel title="Pieces"><ul className="grid gap-4">{o.items.map((i) => <li key={i.id} className="flex gap-4 text-sm"><span className="relative block aspect-[4/5] w-14 flex-none bg-paper">{i.image && <Image src={i.image} alt="" fill sizes="4rem" className="object-cover" />}</span><span className="flex-1">{i.product_id ? <Link href={`/admin/products/${i.product_id}`} className="hover:underline">{i.name}</Link> : i.name}<span className="block text-muted">{[i.color, i.size, `SKU ${i.sku}`].filter(Boolean).join(", ")}</span></span><span className="text-right tabular-nums">{i.quantity} × {formatPaise(i.unit_price_paise)}</span></li>)}</ul><Totals order={o} /></Panel>
+          <Panel title="Pieces"><ul className="grid gap-4">{o.items.map((i) => <li key={i.id} className="flex gap-4 text-sm"><span className="relative block aspect-[4/5] w-14 flex-none bg-paper">{i.image && <Image src={i.image} alt="" fill sizes="4rem" className="object-cover" />}</span><span className="flex-1">{i.product_id ? <Link prefetch={false} href={`/admin/products/${i.product_id}`} className="hover:underline">{i.name}</Link> : i.name}<span className="block text-muted">{[i.color, i.size, `SKU ${i.sku}`].filter(Boolean).join(", ")}</span></span><span className="text-right tabular-nums">{i.quantity} × {formatPaise(i.unit_price_paise)}</span></li>)}</ul><Totals order={o} /></Panel>
           {steps[o.status] && <Panel title="Next step"><div className="flex flex-wrap items-start gap-3">{steps[o.status].map((s) => <ActionForm key={s} action={setOrderStatus} hidden={{ id: o.id, status: s }} button={label(s)} pending="Updating…" className="grid gap-3" buttonClass={`btn btn-sm ${s === "cancelled" ? "btn-danger" : s === steps[o.status][0] ? "" : "btn-line"}`} confirm={s === "cancelled" ? `Cancel order ${o.number}? The pieces go back into stock and the customer is told. This cannot be undone.` : undefined} />)}</div><p className="hint mt-4">The customer is emailed when an order is shipped, delivered or cancelled.</p></Panel>}
           {!["cancelled", "awaiting_payment"].includes(o.status) && !o.is_pickup && <Panel title="Delivery details"><ActionForm action={saveTracking} hidden={{ id: o.id }} button="Save delivery details" className="grid gap-4"><div className="grid gap-4 sm:grid-cols-2"><Field label="Courier" name="courier" defaultValue={o.courier} maxLength={80} /><Field label="Tracking number" name="tracking_number" defaultValue={o.tracking_number} maxLength={80} /><Field label="Tracking link" name="tracking_url" type="url" defaultValue={o.tracking_url} hint="From the courier’s own site." /><Field label="Expected by" name="estimated_delivery" type="date" defaultValue={o.estimated_delivery ?? ""} /></div></ActionForm></Panel>}
           <Panel title="History"><ol className="grid gap-3 text-sm">{[...o.events].reverse().map((e) => <li key={e.id} className="flex justify-between gap-6"><span>{e.message}{!e.customer_visible && <span className="text-muted"> Staff only.</span>}</span><span className="flex-none text-muted">{formatMoment(e.created_at)}</span></li>)}</ol></Panel>
         </div>
         <div className="grid content-start gap-6">
-          <Panel title="Customer"><p className="font-medium">{o.customer_name}</p><p className="text-sm"><a href={`mailto:${o.email}`} className="link">{o.email}</a><br /><a href={`tel:${o.phone}`} className="link">{o.phone}</a></p>{o.user_id ? <p className="mt-3 text-sm"><Link className="link" href={`/admin/customers/${o.user_id}`}>Customer record</Link></p> : <p className="mt-3 text-sm text-muted">Ordered as a guest.</p>}
+          <Panel title="Customer"><p className="font-medium">{o.customer_name}</p><p className="text-sm"><a href={`mailto:${o.email}`} className="link">{o.email}</a><br /><a href={`tel:${o.phone}`} className="link">{o.phone}</a></p>{o.user_id ? <p className="mt-3 text-sm"><Link prefetch={false} className="link" href={`/admin/customers/${o.user_id}`}>Customer record</Link></p> : <p className="mt-3 text-sm text-muted">Ordered as a guest.</p>}
             <h3 className="mt-5 text-lg">{o.shipping_method}</h3>{a && <address className="text-sm not-italic">{a.full_name}, {a.phone}<br />{a.line1}{a.line2 && <><br />{a.line2}</>}<br />{a.city} {a.pincode}<br />{a.state}</address>}{o.customer_note && <p className="mt-4 border-l-2 border-champagne pl-3 text-sm whitespace-pre-line">{o.customer_note}</p>}</Panel>
           <Panel title="Payment">
             {o.payment_method === "cod" ? <p className="text-sm">Cash on delivery. It counts as paid when you mark the order {o.is_pickup ? "collected" : "delivered"}.</p> : payments.length === 0 ? <p className="text-sm text-muted">No payment attempt yet.</p> : <ul className="grid gap-3 text-sm">{payments.map((p) => <li key={p.id}><Pill status={p.status} label={p.status === "created" ? "Started" : undefined} /> {formatPaise(p.amount_paise)}<span className="block text-xs break-all text-muted">Razorpay {p.provider_payment_id ?? p.provider_order_id}</span>{p.failure_reason && <span className="error block">{p.failure_reason}</span>}</li>)}</ul>}
@@ -48,7 +48,6 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <Panel title="Emails">{emails.length ? <ul className="grid gap-2 text-sm">{emails.map((e) => <li key={e.id}>{e.template[0].toUpperCase() + e.template.slice(1)}: {e.status === "sent" ? "sent" : e.status === "failed" ? <span className="text-red">failed</span> : <span className="text-muted">not sent, email is not set up</span>}<span className="text-muted">, {formatMoment(e.created_at)}</span></li>)}</ul> : <p className="text-sm text-muted">None yet.</p>}</Panel>
         </div>
       </div>
-      <p className="mt-6 text-xs text-muted">Status: {statusLabel[o.status]}.</p>
     </>
   );
 }

@@ -1,5 +1,5 @@
 "use server";
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
@@ -145,6 +145,7 @@ export async function saveTracking(_: FormState, form: FormData): Promise<FormSt
       await audit(tx, viewer, "tracking", "order", id, { courier: get(form, "courier").slice(0, 80), number: get(form, "tracking_number").slice(0, 80) });
     });
   } catch (error) { return explain(error); }
+  refresh();
   return { ok: true, message: "Delivery details saved. The customer can see them now." };
 }
 
@@ -173,10 +174,12 @@ export async function refundOrder(_: FormState, form: FormData): Promise<FormSta
   try {
     const made = await createProviderRefund(refund.provider_payment_id, amount, refund.refund_id);
     await service()`select private.settle_refund(${refund.refund_id}, ${made.id}, ${made.status})`;
+    refresh();
     if (made.status === "failed") return { message: "Razorpay declined the refund. Nothing was sent." };
     return { ok: true, message: made.status === "processed" ? `${formatPaise(amount)} was refunded.` : `The refund of ${formatPaise(amount)} has started. This page updates when Razorpay confirms it.` };
   } catch (error) {
     console.error("Refund failed", refund.refund_id, error);
+    refresh();
     const text = String((error as Error).message);
     // A clear refusal frees the amount again. Silence does not: the refund may have gone through.
     if (/^Razorpay 4\d\d/.test(text) || text === "PAYMENTS_NOT_CONFIGURED") {

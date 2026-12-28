@@ -24,7 +24,7 @@ export function SalesChart({ days }: { days: Day[] }) {
             <g key={d.day} onMouseEnter={() => setOn(i)}>
               <rect x={left + i * band} y={0} width={band} height={H} fill="transparent" />
               {d.total > 0 && <path d={`M${x} ${H}V${H - h + r}Q${x} ${H - h} ${x + r} ${H - h}H${x + width - r}Q${x + width} ${H - h} ${x + width} ${H - h + r}V${H}Z`} fill="var(--color-wine)" opacity={on === null || on === i ? 1 : 0.45} />}
-              {(i % 7 === 1) && <text x={x + width / 2} y={H + 18} textAnchor="middle" fontSize="11" fill="var(--color-muted)">{short.format(new Date(d.day))}</text>}
+              {(i % 7 === 1) && <text x={i === days.length - 1 ? W : x + width / 2} y={H + 18} textAnchor={i === days.length - 1 ? "end" : "middle"} fontSize="11" fill="var(--color-muted)">{short.format(new Date(d.day))}</text>}
             </g>); })}
         </svg>
         {on !== null && <div className="pointer-events-none absolute top-0 z-10 bg-ink px-3 py-2 text-xs text-white" style={{ left: `${((left + (on + 0.5) * band) / W) * 100}%`, transform: `translateX(${on > days.length / 2 ? "-105%" : "5%"})` }}><strong className="block text-sm">{formatPaise(days[on].total)}</strong>{short.format(new Date(days[on].day))}, {days[on].orders} {days[on].orders === 1 ? "order" : "orders"}</div>}

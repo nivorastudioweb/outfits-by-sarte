@@ -39,15 +39,15 @@ export async function setQuantity(variantId: string, quantity: number): Promise<
   return { bag: await readBag(id) };
 }
 
-export async function toggleWishlist(productId: string): Promise<{ saved: boolean } | { signIn: true }> {
+/** The visitor says what they want, so a repeated or early tap can never do the opposite. */
+export async function setWishlist(productId: string, want: boolean): Promise<{ saved: boolean } | { signIn: true }> {
   const viewer = await getViewer();
   if (!viewer) return { signIn: true };
   z.uuid().parse(productId);
   return asUser(viewer.id, async (tx) => {
-    const gone = await tx`delete from public.wishlist_items where product_id = ${productId} returning 1`;
-    if (gone.length) return { saved: false };
-    await tx`insert into public.wishlist_items (user_id, product_id) values (${viewer.id}, ${productId}) on conflict do nothing`;
-    return { saved: true };
+    if (want) await tx`insert into public.wishlist_items (user_id, product_id) values (${viewer.id}, ${productId}) on conflict do nothing`;
+    else await tx`delete from public.wishlist_items where user_id = ${viewer.id} and product_id = ${productId}`;
+    return { saved: want };
   });
 }
 
