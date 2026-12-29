@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SalesChart } from "@/components/admin/chart";
-import { PageHead, Panel, Pill } from "@/components/admin/ui";
+import { PageHead, Panel, Pill, Stats } from "@/components/admin/ui";
 import { allows, requireStaff } from "@/lib/auth";
 import { asUser, service } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -22,7 +22,14 @@ export default async function Dashboard() {
       (select count(*)::int from public.orders where status = 'processing') as processing,
       (select count(*)::int from public.orders where status = 'shipped') as shipped,
       (select count(*)::int from public.orders where status = 'delivered') as delivered,
-      (select count(*)::int from public.orders where needs_attention <> '') as attention`;
+      (select count(*)::int from public.orders where needs_attention <> '') as attention,
+      (select coalesce(sum(total_paise - refunded_paise), 0)::float8 from public.orders where paid_at > now() - interval '60 days' and paid_at <= now() - interval '30 days') as month_before,
+      (select count(*)::int from public.orders where (created_at at time zone 'Asia/Kolkata')::date = (now() at time zone 'Asia/Kolkata')::date and status <> 'cancelled') as today,
+      (select count(*)::int from public.orders where status in ('confirmed', 'processing') and packed_at is null) as pack,
+      (select count(*)::int from public.orders where status = 'processing' and packed_at is not null) as ready,
+      (select count(*)::int from public.orders where estimated_delivery < (now() at time zone 'Asia/Kolkata')::date and status in ('confirmed', 'processing', 'shipped')) as late,
+      (select count(*)::int from public.support_requests where status = 'open') as messages, (select count(*)::int from public.reviews where status = 'pending') as reviews,
+      (select count(*)::int from public.product_variants v join public.products p on p.id = v.product_id where p.status = 'published' and v.active and v.stock <= v.low_stock_at) as low`;
     const days = await tx`select d::date::text as day, coalesce(sum(o.total_paise - o.refunded_paise), 0)::float8 as total, count(o.id)::int as orders
       from generate_series((now() at time zone 'Asia/Kolkata')::date - 29, (now() at time zone 'Asia/Kolkata')::date, interval '1 day') d
       left join public.orders o on o.paid_at is not null and (o.paid_at at time zone 'Asia/Kolkata')::date = d::date group by d order by d`;
@@ -42,14 +49,23 @@ export default async function Dashboard() {
     [!!env.email, "Connect Resend so customers receive order emails.", "/admin/settings"],
   ].filter(([done]) => !done) as [boolean, string, string][];
 
+  const manager = allows(viewer.role, "manager"), first = viewer.name.trim().split(/\s+/)[0];
+  const hour = Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })), greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const jobs = ([
+    [s.pack, "order to pack", "orders to pack", "/admin/delivery"], [s.ready, "parcel ready to send", "parcels ready to send", "/admin/delivery?view=ready"], [s.late, "order past its delivery date", "orders past their delivery date", "/admin/delivery?view=way&late=1"],
+    [s.messages, "message to answer", "messages to answer", "/admin/inbox?status=open"], [s.reviews, "review to approve", "reviews to approve", "/admin/reviews"], [s.low, "option low or sold out", "options low or sold out", "/admin/inventory?low=1"],
+  ] as [number, string, string, string][]).filter(([n]) => n > 0);
+
   return (
     <>
-      <PageHead title="Dashboard" />
+      <PageHead title={`${greeting}${first ? `, ${first}` : ""}`} note={s.today === 0 ? "No orders yet today." : s.today === 1 ? "1 order so far today." : `${s.today} orders so far today.`} />
       {s.attention > 0 && <p className="mb-6 bg-red px-5 py-3 text-white"><Link prefetch={false} href="/admin/orders?attention=1" className="link">{s.attention === 1 ? "1 order needs" : `${s.attention} orders need`} your attention</Link></p>}
-      {allows(viewer.role, "manager") && todo.length > 0 && <div className="mb-8"><Panel title="Before you open"><ul className="grid gap-2">{todo.map(([, text, url]) => <li key={url + text}><Link prefetch={false} href={url} className="link">{text}</Link></li>)}</ul></Panel></div>}
-      <dl className="grid grid-cols-2 gap-px border border-line bg-line xl:grid-cols-4">
-        {[["Sales, all time", formatPaise(s.revenue)], ["Sales, last 30 days", formatPaise(s.month)], ["Orders", s.orders.toLocaleString("en-IN")], ["Customers", s.customers.toLocaleString("en-IN")]].map(([label, value]) => <div key={label} className="bg-white p-5"><dt className="text-sm text-muted">{label}</dt><dd className="mt-1 text-2xl font-medium tabular-nums">{value}</dd></div>)}
-      </dl>
+      {manager && todo.length > 0 && <div className="mb-8"><Panel title={`Before you open: ${5 - todo.length} of 5 done`}><span aria-hidden="true" className="mb-5 block h-2 bg-mist"><span className="bar block h-full bg-ok" style={{ width: `${(5 - todo.length) * 20}%` }} /></span><ul className="grid gap-2">{todo.map(([, text, url]) => <li key={url + text}><Link prefetch={false} href={url} className="link">{text}</Link></li>)}</ul></Panel></div>}
+      <h2 className="mb-4 text-xl">To do now</h2>
+      {jobs.length ? <ul className="stagger mb-10 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{jobs.map(([n, one, many, url]) => <li key={url}><Link prefetch={false} href={url} className="tile flex h-full min-h-20 items-center gap-5 border border-line bg-white px-5 py-4"><span className="font-display text-[2.75rem] leading-none text-wine lining-nums">{n}</span><span>{n === 1 ? one : many}</span></Link></li>)}</ul> : <p className="mb-10 border border-line bg-white p-5">All done. New orders, messages and reviews appear here.</p>}
+      <nav aria-label="Shortcuts" className="mb-10 flex flex-wrap gap-3">{manager && <Link prefetch={false} href="/admin/products/new" className="btn">Add a piece</Link>}<Link prefetch={false} href="/admin/orders/new" className="btn btn-line">Take an order</Link>{manager && <Link prefetch={false} href="/admin/content/discounts/new" className="btn btn-line">Make a discount code</Link>}<Link prefetch={false} href="/admin/help" className="btn btn-line">How do I…?</Link></nav>
+      <h2 className="mb-4 text-xl">How the shop is doing</h2>
+      <Stats items={[["Sales, last 30 days", formatPaise(s.month), s.month_before ? `${formatPaise(s.month_before)} in the 30 days before` : undefined], ["Sales, all time", formatPaise(s.revenue)], ["Orders", s.orders.toLocaleString("en-IN")], ["Customers", s.customers.toLocaleString("en-IN")]]} />
       <p className="mt-2 text-xs text-muted">Sales count money received, less refunds. Cash on delivery counts once delivered.</p>
       <ul className="mt-6 flex flex-wrap gap-3 text-sm">{([["awaiting_payment", s.waiting], ["confirmed", s.confirmed], ["processing", s.processing], ["shipped", s.shipped], ["delivered", s.delivered]] as const).map(([status, n]) => <li key={status}><Link prefetch={false} href={`/admin/orders?status=${status}`} className="flex min-h-11 items-center gap-3 border border-line bg-white px-4 hover:border-wine"><Pill status={status} /><span className="font-medium tabular-nums">{n}</span></Link></li>)}<li className="flex min-h-11 items-center border border-line bg-white px-4">{s.products} published {s.products === 1 ? "piece" : "pieces"}</li></ul>
       <div className="mt-8 grid gap-6 xl:grid-cols-[1.6fr_1fr]">

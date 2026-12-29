@@ -48,7 +48,9 @@ The browser tests pay through a stand-in for Razorpay on this computer. They nev
 | --- | --- |
 | `src/app/(store)/(site)` | The original pages: home, collections, lookbook, about, reviews, contact |
 | `src/app/(store)/(shop)` | Shop, product, bag, checkout, account, policies, help |
-| `src/app/admin` | The admin panel |
+| `src/app/admin` | The admin panel, with the delivery board at `/admin/delivery` |
+| `src/app/delivery` | The phone page for delivery people: only the parcels given to them |
+| `src/app/motion.css` | All movement. Off for anyone whose device asks for less motion |
 | `src/actions` | Everything a form or button can do on the server |
 | `src/lib` | Database access, sign-in and roles, payments, emails, prices |
 | `db/migrations` | The database: tables, rules, access policies, first content |
@@ -60,5 +62,7 @@ The browser tests pay through a stand-in for Razorpay on this computer. They nev
 - An order becomes paid only through Razorpay's signed response or signed notice. Reaching the success page changes nothing.
 - Unpaid orders hold stock for 30 minutes. A repeated click or notice cannot create a second order or payment.
 - Roles are checked on the server and again by row-level security in the database.
+- A delivery person can read only their own parcels: name, phone, address and cash to collect. Nothing else in the store.
+- Discount codes are checked again by the database when the order is placed, so a limit of one use holds even when two people press at once.
 - Uploaded photographs are read, resized and saved again as WebP. Anything that is not a photograph is refused.
 - Money is stored as whole paise.

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Minus, Plus } from "lucide-react";
 import type { BagLine } from "@/lib/bag";
 import { formatPaise } from "@/lib/money";
+import { Hanger } from "./graphics";
 import { CloseButton, Dialog } from "./dialog";
 import { useStore } from "./store";
 
@@ -22,7 +23,7 @@ export function BagLines({ lines }: { lines: BagLine[] }) {
   return (
     <ul className="divide-y divide-line">
       {lines.map((l) => (
-        <li key={l.variant_id} className="flex gap-4 py-5">
+        <li key={l.variant_id} className="enter flex gap-4 py-5">
           <Link href={`/products/${l.slug}`} className="relative block aspect-[4/5] w-24 flex-none bg-paper">{l.image && <Image src={l.image} alt={l.alt} fill sizes="6rem" className="object-cover" />}</Link>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex justify-between gap-3"><Link href={`/products/${l.slug}`} className="hover:underline">{l.name}</Link><span className="tabular-nums">{formatPaise(l.unit * l.quantity)}</span></div>
@@ -46,7 +47,7 @@ export function BagDrawer() {
     <Dialog open={bagOpen} onClose={close} label="Your bag" className="drawer">
       <div className="flex h-18 flex-none items-center justify-between border-b border-line px-5"><h2 className="text-xl">Your bag</h2><CloseButton onClick={close} label="Close bag" /></div>
       {bag.lines.length === 0 ? (
-        <div className="grid flex-1 place-content-center justify-items-center gap-5 p-8 text-center"><p>Nothing here yet.</p><Link href="/shop" className="btn" onClick={close}>Browse the shop</Link></div>
+        <div className="grid flex-1 place-content-center justify-items-center gap-5 p-8 text-center"><Hanger /><p>Nothing here yet.</p><Link href="/shop" className="btn" onClick={close}>Browse the shop</Link></div>
       ) : (
         <>
           <div className="flex-1 overflow-y-auto px-5"><BagLines lines={bag.lines} /></div>

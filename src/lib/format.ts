@@ -3,7 +3,7 @@ export const statusLabel: Record<string, string> = {
   delivered: "Delivered", cancelled: "Cancelled", unpaid: "Unpaid", paid: "Paid", failed: "Payment failed",
   partially_refunded: "Partly refunded", refunded: "Refunded", online: "Online", cod: "Cash on delivery",
   draft: "Draft", published: "Published", archived: "Archived", pending: "Pending", approved: "Approved", rejected: "Rejected",
-  open: "Open", in_progress: "In progress", closed: "Closed", requested: "Requested", processed: "Completed",
+  returned: "Came back", open: "Open", in_progress: "In progress", closed: "Closed", requested: "Requested", processed: "Completed",
 };
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 const moment = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });

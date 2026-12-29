@@ -10,5 +10,5 @@ export async function GET() {
     findBagId().then(readBag),
     viewer ? asUser(viewer.id, (tx) => tx`select product_id from public.wishlist_items`) : [],
   ]);
-  return NextResponse.json({ bag, saved: saved.map((r) => r.product_id), signedIn: !!viewer, staff: !!viewer?.role }, { headers: { "cache-control": "private, no-store" } });
+  return NextResponse.json({ bag, saved: saved.map((r) => r.product_id), signedIn: !!viewer, desk: viewer?.role === "delivery" ? "/delivery" : viewer?.role ? "/admin" : "" }, { headers: { "cache-control": "private, no-store" } });
 }

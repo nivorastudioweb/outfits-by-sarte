@@ -21,6 +21,7 @@ export function explain(error: unknown): FormState {
     if (name.includes("sku")) return { message: "Another option already uses one of these SKUs. Each SKU must be different." };
     if (name.includes("slug")) return { message: "That web address is already taken.", errors: { slug: "Choose a different web address." } };
     if (name.includes("size_color")) return { message: "Two options have the same size and colour. Remove one of them." };
+    if (name.includes("discount_codes")) return { message: "That code already exists.", errors: { code: "Choose a different code." } };
     return { message: "That already exists." };
   }
   if (e.code === "42501") return { message: "Your role does not allow this." };
@@ -29,6 +30,7 @@ export function explain(error: unknown): FormState {
     FORBIDDEN: "Your role does not allow this.", BAD_TRANSITION: "The order has moved on since you opened it. Reload the page to see where it is now.",
     ORDER_NOT_FOUND: "That order no longer exists.", REFUND_TOO_LARGE: "That is more than is left to refund on this payment.",
     NOT_PAID_ONLINE: "This order was not paid online, so there is no payment to refund here. Settle it with the customer directly.",
+    NOT_STAFF: "That person no longer works here. Choose someone else.", EMPTY_NOTE: "Write the note first.",
     LAST_OWNER: "The store needs at least one owner. Make someone else an owner first.",
   };
   const code = (e.message ?? "").split(":")[0];

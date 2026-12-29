@@ -3,9 +3,10 @@
  * built from its colours and typefaces with utility classes. Those pages sit inside
  * `.ui`, so nothing here can alter an editorial page.
  */
-@layer theme, reset, original, components, utilities;
+@layer theme, reset, original, components, motion, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "./original.css" layer(original);
+@import "./motion.css" layer(motion);
 @import "tailwindcss/utilities.css" layer(utilities);
 
 @theme {

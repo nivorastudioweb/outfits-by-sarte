@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { clientIp } from "@/lib/client";
 import { callAuth, cookieOptions, hasSession } from "@/lib/neon-auth";
 import { formatPaise, orderTotals, parseRupees } from "@/lib/money";
+import { toCsv } from "@/lib/csv";
 import { slugify } from "@/lib/format";
 import { addressSchema, phone } from "@/lib/schemas";
 import { signatureMatches } from "@/lib/razorpay";
@@ -21,6 +22,8 @@ describe("money", () => {
     expect(orderTotals(500000, method, { rate_bps: 0, inclusive: true }).shipping).toBe(0);
     expect(orderTotals(105000, method, { rate_bps: 500, inclusive: true })).toMatchObject({ tax: 5000, total: 115000 });
     expect(orderTotals(100000, method, { rate_bps: 500, inclusive: false })).toMatchObject({ tax: 5000, total: 115000 });
+    // A discount lowers the tax too, but not the price that earns free delivery.
+    expect(orderTotals(500000, method, { rate_bps: 500, inclusive: false }, 100000)).toEqual({ subtotal: 500000, discount: 100000, shipping: 0, tax: 20000, total: 420000 });
   });
 });
 describe("input", () => {
@@ -34,6 +37,10 @@ describe("input", () => {
     expect(addressSchema.safeParse(good).success).toBe(true);
     expect(addressSchema.safeParse({ ...good, pincode: "012345" }).success).toBe(false);
   });
+});
+it("writes spreadsheets that cannot run formulas", () => {
+  const text = toCsv([["=1+1", "@x", "-250.00", 'say "hi"', null]]);
+  expect(text).toBe(`\uFEFF"'=1+1","'@x","-250.00","say ""hi""",""`);
 });
 it("accepts only a correct payment signature", () => {
   const good = createHmac("sha256", "secret").update("order|pay").digest("hex");

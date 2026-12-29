@@ -4,7 +4,7 @@
  * Refuses to run against anything but a local database.
  *
  *   npm run local:fixtures
- *   Accounts: owner@local.test, manager@local.test, support@local.test, customer@local.test
+ *   Accounts: owner@local.test, manager@local.test, support@local.test, delivery@local.test, customer@local.test
  *   Password: local-password-1
  */
 import { randomBytes, scryptSync } from "node:crypto";
@@ -16,7 +16,7 @@ const sql = postgres(url, { onnotice: () => {} });
 
 const salt = randomBytes(16).toString("hex");
 const password = `${salt}:${scryptSync("local-password-1", salt, 32).toString("hex")}`;
-for (const role of ["owner", "manager", "support", "customer"]) {
+for (const role of ["owner", "manager", "support", "delivery", "customer"]) {
   const email = `${role}@local.test`;
   const [user] = await sql`insert into neon_auth."user" (name, email, "emailVerified") values (${`Local ${role}`}, ${email}, true) on conflict (email) do update set "emailVerified" = true returning id`;
   await sql`delete from neon_auth.account where "userId" = ${user.id}`;
@@ -42,6 +42,7 @@ for (const p of pieces) {
 await sql`insert into shipping_methods (name, description, fee_paise, free_over_paise, min_days, max_days, sort, active) select 'Local test delivery', 'Made-up fee for testing', 25000, 2000000, 3, 6, 0, true where not exists (select 1 from shipping_methods where name = 'Local test delivery')`;
 await sql`update shipping_methods set active = true where is_pickup`;
 await sql`update settings set value = '{"cod_enabled":true}' where key = 'checkout'`;
+await sql`insert into discount_codes (code, note, percent, active) values ('LOCALTEN', 'Local test code', 10, true) on conflict (code) do nothing`;
 // Repeated test runs must not trip the sign-in limits.
 await sql`delete from private.rate_limits`;
 await sql.end();

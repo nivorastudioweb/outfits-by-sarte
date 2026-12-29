@@ -21,12 +21,16 @@ export const test = base.extend<{ problems: string[] }>({
 });
 export { expect };
 
-export async function signIn(page: Page, who: "owner" | "manager" | "support" | "customer") {
+export async function signIn(page: Page, who: "owner" | "manager" | "support" | "delivery" | "customer") {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(`${who}@local.test`);
   await page.getByLabel("Password").fill("local-password-1");
   await page.locator("main").getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL("**/account");
+}
+/** The panel asks before anything that cannot be undone. */
+export async function agree(page: Page) {
+  await page.getByRole("dialog").getByRole("button", { name: /^Yes, / }).click();
 }
 /** A second, signed-out visitor in the same test. */
 export async function visit(browser: Browser) {

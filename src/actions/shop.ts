@@ -7,6 +7,7 @@ import { findBagId, readBag, type Bag } from "@/lib/bag";
 import { asUser, dbCode, service } from "@/lib/db";
 import { sendOrderEmail } from "@/lib/email";
 import { env } from "@/lib/env";
+import { formatPaise } from "@/lib/money";
 import { startPayment, type PaymentStart } from "@/lib/orders";
 import { SLOW_DOWN, withinLimit } from "@/lib/rate-limit";
 import { fetchProviderPayment, PROVIDER, signatureMatches } from "@/lib/razorpay";
@@ -51,6 +52,29 @@ export async function setWishlist(productId: string, want: boolean): Promise<{ s
   });
 }
 
+const codeProblem = (detail = "") => ({
+  CODE_INVALID: "This code is not valid. Check the spelling, or remove it to continue.",
+  CODE_USED_UP: "This code has been used as many times as it allows.",
+  CODE_ALREADY_USED: "You have already used this code.",
+  CODE_MINIMUM: `This code needs an order of ${formatPaise(Number(detail) || 0)} or more.`,
+}) as Record<string, string>;
+
+/** Shows what a code takes off before ordering. place_order works it out again, so nothing sent from here is trusted. */
+export async function checkCode(raw: string): Promise<{ code: string; discount: number } | { error: string }> {
+  const code = z.string().trim().toUpperCase().regex(/^[A-Z0-9]{3,24}$/).safeParse(raw);
+  if (!code.success) return { error: "Codes are letters and numbers, with no spaces." };
+  if (!(await withinLimit("code", 20, 600))) return { error: SLOW_DOWN };
+  const [bag, viewer] = await Promise.all([findBagId().then(readBag), getViewer()]);
+  try {
+    const [row] = await service()`select private.discount_for(${code.data}, ${bag.subtotal}, ${viewer?.email ?? ""}) as off`;
+    return { code: code.data, discount: row.off };
+  } catch (error) {
+    const { code: why, detail } = dbCode(error), text = codeProblem(detail)[why];
+    if (!text) console.error("checkCode failed", error);
+    return { error: text ?? "That did not work. Try again." };
+  }
+}
+
 export type PlaceResult = { token: string; payment: PaymentStart | null } | { error: string; errors?: Record<string, string>; refresh?: boolean };
 
 export async function placeOrder(raw: CheckoutInput): Promise<PlaceResult> {
@@ -65,7 +89,7 @@ export async function placeOrder(raw: CheckoutInput): Promise<PlaceResult> {
   try {
     const bag = await findBagId();
     const [placed] = await sql`select private.place_order(${bag}, ${viewer?.id ?? null}, ${o.key}, ${o.email}, ${o.phone}, ${o.name},
-      ${o.address ? sql.json(o.address) : null}, ${o.method}, ${o.payment}, ${o.note}, ${o.expected_total}) as id`;
+      ${o.address ? sql.json(o.address) : null}, ${o.method}, ${o.payment}, ${o.note}, ${o.expected_total}, ${o.code}) as id`;
     const [order] = await sql`select id, access_token from public.orders where id = ${placed.id}`;
     token = order.access_token; orderId = order.id;
   } catch (error) {
@@ -77,6 +101,7 @@ export async function placeOrder(raw: CheckoutInput): Promise<PlaceResult> {
       TOTAL_CHANGED: "A price or delivery fee changed. Check the new total, then place your order.",
       SHIPPING_UNAVAILABLE: "That delivery option is no longer available. Choose another.",
       ADDRESS_REQUIRED: "Enter a delivery address.",
+      ...codeProblem(detail),
       COD_DISABLED: "Cash on delivery is not available. Choose another way to pay.",
     };
     if (!known[code]) console.error("placeOrder failed", error);

@@ -7,7 +7,7 @@ import type { Bag } from "@/lib/bag";
 
 type Toast = { id: number; text: string; bad?: boolean };
 type Store = {
-  bag: Bag; ready: boolean; signedIn: boolean; staff: boolean; saved: Set<string>; busy: boolean;
+  bag: Bag; ready: boolean; signedIn: boolean; desk: string; saved: Set<string>; busy: boolean;
   bagOpen: boolean; setBagOpen: (open: boolean) => void;
   add: (variantId: string, quantity: number, open?: boolean) => Promise<boolean>;
   change: (variantId: string, quantity: number) => Promise<void>;
@@ -25,7 +25,7 @@ const OFFLINE = "That did not reach the store. Check your connection and try aga
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [bag, setBag] = useState<Bag>({ lines: [], count: 0, subtotal: 0 });
-  const [person, setPerson] = useState({ ready: false, signedIn: false, staff: false });
+  const [person, setPerson] = useState({ ready: false, signedIn: false, desk: "" });
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
@@ -47,7 +47,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       const data = await (await fetch("/api/me", { cache: "no-store" })).json();
       if (changes.current === before) { setBag(data.bag); setSaved(new Set(data.saved)); }
-      setPerson({ ready: true, signedIn: data.signedIn, staff: data.staff });
+      setPerson({ ready: true, signedIn: data.signedIn, desk: data.desk });
     } catch { setPerson((p) => ({ ...p, ready: true })); }
   }, []);
 

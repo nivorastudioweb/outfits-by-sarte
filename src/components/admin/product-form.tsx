@@ -94,7 +94,7 @@ export function ProductForm({ product, categories, collections, justSaved }: { p
           <section className={box}><h2 className="text-xl">Search engines</h2><Field label="Web address" {...text("slug")} placeholder={slugify(p.name)} hint={`/products/${p.slug || slugify(p.name) || "…"}`} /><Field label="Title in search results" {...text("seo_title")} maxLength={120} hint="Leave empty to use the name." /><Field label="Description in search results" as="textarea" {...text("seo_description")} maxLength={300} hint="Leave empty to use the short description." /></section>
         </div>
       </div>
-      <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap items-center gap-5 border-t border-line bg-ivory px-5 py-4 md:-mx-10 md:px-10"><button className="btn" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+      <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap items-center gap-5 border-t border-line bg-ivory px-5 py-4 md:-mx-10 md:px-10"><button className="btn" disabled={busy} data-busy={busy || undefined}>{busy ? "Saving…" : "Save"}</button>
         <div role="status" className="min-w-0 text-sm">{state.message && <p className={state.ok ? "text-ok" : "error"}>{state.message}</p>}{state.errors && <ul className="error">{[...new Set(Object.values(state.errors))].map((m) => <li key={m}>{m}</li>)}</ul>}</div></div>
     </form>
   );

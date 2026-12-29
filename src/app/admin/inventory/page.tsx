@@ -17,7 +17,7 @@ export default async function Inventory({ searchParams }: { searchParams: Query 
     ${f.q ? tx`and (v.sku ilike ${like} or p.name ilike ${like})` : tx``} ${f.low ? tx`and v.stock <= v.low_stock_at` : tx``} order by p.name, v.sort limit ${SIZE} offset ${(page - 1) * SIZE}`);
   return (
     <>
-      <PageHead title="Stock" note="What is free to sell now. Pieces in open orders are already taken off and shown as reserved." />
+      <PageHead title="Stock" note="What is free to sell now. Pieces in open orders are already taken off and shown as reserved.">{manager && <a href="/api/admin/export/stock" download className="btn btn-line">Download</a>}</PageHead>
       <form className="mb-6 flex flex-wrap items-end gap-3"><div className="field min-w-60 flex-1"><label htmlFor="q">Search</label><input id="q" name="q" type="search" className="input" defaultValue={f.q} placeholder="Name or SKU" /></div><label className="check min-h-12 items-center! text-sm"><input type="checkbox" className="mt-0!" name="low" value="1" defaultChecked={!!f.low} />Low or sold out</label><button className="btn">Search</button></form>
       {rows.length === 0 ? <Empty>{Object.keys(f).length ? "Nothing matches." : "Add sizes to a piece and their stock appears here."}</Empty> : (
         <Scroll label="Stock"><table className="table"><thead><tr><th scope="col">Piece</th><th scope="col">Option</th><th scope="col">SKU</th><th scope="col" className="num">Reserved</th><th scope="col">Free to sell</th></tr></thead><tbody>{rows.map((v) => (

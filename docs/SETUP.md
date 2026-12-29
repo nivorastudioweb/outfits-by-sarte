@@ -48,7 +48,7 @@ insert into public.staff (user_id, role)
 select id, 'owner' from public.profiles where email = 'you@example.com';
 ```
 
-3. Open `/admin`. Add other staff from **Staff**: support, manager or owner.
+3. Open `/admin`. Add other staff from **Staff**: delivery, support, manager or owner. Each person needs an account on the site first. Delivery people then use `/delivery` on their phone.
 
 ## 4. Razorpay: online payments
 
@@ -69,10 +69,12 @@ Verify your domain in Resend, then set `RESEND_API_KEY` and `EMAIL_FROM`, for ex
 - **Products**: five draft pieces are ready with your photographs. Check their names and categories, which were written from the photographs. Add price, sizes, stock and fabric, then publish.
 - **Delivery methods**: add your real fees and times. Boutique pickup is there but switched off.
 - **Policies**: shipping, returns, privacy, terms and the size guide start empty, because they are your promises to customers.
+- **Discount codes**: optional. Each code can have dates, a smallest order and a limit.
 - **Settings**: email, opening hours, GSTIN, tax rate, social links.
 
 ## Looking after it
 
+- After an update that adds files to `db/migrations`, run `npm run db:migrate` before the new version goes online.
 - Check in Neon how far back you can restore on your plan, and upgrade before taking real orders if that is too short. The free plan also has monthly limits on use.
 - The Dashboard shows orders that need a person, such as a payment that arrived after a piece sold out.
 - If Razorpay does not answer during a refund, the panel says so. Check the Razorpay dashboard before trying again.

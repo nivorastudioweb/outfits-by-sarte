@@ -20,6 +20,7 @@ export const checkoutSchema = z.object({
   method: z.uuid("Choose how you would like to receive your order."),
   payment: z.enum(["online", "cod"]),
   note: text(500).default(""),
+  code: text(24).default(""),
   expected_total: z.number().int().positive(),
   address: addressSchema.nullable(),
 });

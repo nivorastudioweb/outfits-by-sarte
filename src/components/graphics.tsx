@@ -1,0 +1,26 @@
+import { Check, House, Package, PackageCheck, Store, Truck } from "lucide-react";
+import type { Order } from "@/lib/orders";
+
+/** A boutique seal that draws itself once an order is in. */
+export function Seal() {
+  return (
+    <svg className="seal" viewBox="0 0 84 84" fill="none" stroke="currentColor" aria-hidden="true">
+      <circle className="teeth" cx="42" cy="42" r="39" strokeWidth="2" strokeDasharray="6 5.14" strokeLinecap="round" />
+      <circle className="ring" cx="42" cy="42" r="31" strokeWidth="1.2" pathLength={1} />
+      <path className="tick" d="M29 43.5 L38.5 53 L56 32" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" pathLength={1} />
+    </svg>
+  );
+}
+/** An empty hanger, for an empty bag and a page that is not there. */
+export function Hanger() {
+  return <svg className="hanger" viewBox="0 0 96 62" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M41 12a7 7 0 1 1 9.5 6.5C48.6 19.300 48 20.500 48 22.500V26" /><path d="M48 26 L88 50c4 2.500 2.500 8-2 8H10c-4.500 0-6-5.500-2-8Z" /></svg>;
+}
+/** Where the order is. Every step comes from what the boutique has recorded. */
+export function Route({ order: o }: { order: Order }) {
+  if (o.status === "awaiting_payment" || o.status === "cancelled") return null;
+  const steps = o.is_pickup
+    ? [{ label: "Confirmed", Icon: Check }, { label: "Packed", Icon: Package }, { label: "Ready to collect", Icon: Store }, { label: "Collected", Icon: PackageCheck }]
+    : [{ label: "Confirmed", Icon: Check }, { label: "Packed", Icon: Package }, { label: "On its way", Icon: Truck }, { label: "Delivered", Icon: House }];
+  const now = o.status === "delivered" ? 3 : o.status === "shipped" ? 2 : o.packed_at ? 1 : 0;
+  return <ol className="route mt-9" aria-label="Where your order is">{steps.map(({ label, Icon }, i) => <li key={label} className={`${i <= now ? "is-done" : ""}${i === now ? " is-now" : ""}`} style={{ "--i": i } as React.CSSProperties} aria-current={i === now ? "step" : undefined}><span className="dot"><Icon size={17} strokeWidth={1.6} aria-hidden="true" /></span>{label}{i < now && <span className="sr-only">, done</span>}</li>)}</ol>;
+}

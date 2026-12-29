@@ -20,10 +20,11 @@ export type ShippingMethod = {
 };
 
 /** Mirrors private.place_order. The database has the last word: a mismatch stops the order. */
-export function orderTotals(subtotal: number, method: Pick<ShippingMethod, "fee_paise" | "free_over_paise"> | null, tax: TaxSettings) {
+export function orderTotals(subtotal: number, method: Pick<ShippingMethod, "fee_paise" | "free_over_paise"> | null, tax: TaxSettings, discount = 0) {
+  const goods = subtotal - discount;
   const shipping = !method ? 0 : method.free_over_paise !== null && subtotal >= method.free_over_paise ? 0 : method.fee_paise;
   const taxAmount = tax.rate_bps <= 0 ? 0
-    : tax.inclusive ? Math.round((subtotal * tax.rate_bps) / (10000 + tax.rate_bps))
-    : Math.round((subtotal * tax.rate_bps) / 10000);
-  return { subtotal, shipping, tax: taxAmount, total: subtotal + shipping + (tax.inclusive ? 0 : taxAmount) };
+    : tax.inclusive ? Math.round((goods * tax.rate_bps) / (10000 + tax.rate_bps))
+    : Math.round((goods * tax.rate_bps) / 10000);
+  return { subtotal, discount, shipping, tax: taxAmount, total: goods + shipping + (tax.inclusive ? 0 : taxAmount) };
 }

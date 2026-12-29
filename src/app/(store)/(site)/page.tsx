@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUpRight, Star } from "lucide-react";
 import { ActionLink } from "@/components/ActionLink";
 import { HeroMedia } from "@/components/HeroMedia";
 import { EditorialFeature, HeroMotion, Reveal } from "@/components/Reveal";
+import { Stitch } from "@/components/motion";
 import { LookbookGallery } from "@/components/LookbookGallery";
 import { Lines } from "@/components/Lines";
 import { directionsUrl, getContent, oneLine, whatsappUrl } from "@/lib/content";
@@ -63,6 +64,7 @@ export default async function HomePage() {
         </Reveal>
       </section>
 
+      <Stitch />
       <section className="collections-section section-pad section-paper">
         <Reveal className="section-heading-row">
           <div>
@@ -118,6 +120,7 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <Stitch line={1} />
       <section className="lookbook-teaser section-pad section-paper">
         <Reveal className="lookbook-title-row"><div><p className="eyebrow">The lookbook</p><h2>Looks that<br /><em>stay with you.</em></h2></div><Link href="/lookbook" className="text-link">Explore every frame <ArrowUpRight size={15} aria-hidden="true" /></Link></Reveal>
         <LookbookGallery items={looks} className="home-gallery" />

@@ -1,0 +1,150 @@
+/*
+ * Movement for the whole site, kept apart from the design in original.css. The theme is thread: fills
+ * draw across buttons like cloth, lines are sewn, a hanger swings. Nothing here changes a resting colour,
+ * size or position, and all of it is off for anyone who asks their device for less motion.
+ */
+
+/* Shapes the motion graphics need even when they are still. */
+.stitch { position: relative; z-index: 3; height: 0; pointer-events: none; }
+.stitch svg { position: absolute; left: 0; top: -70px; width: 100%; height: 140px; overflow: visible; }
+.stitch-line { fill: none; stroke: var(--color-champagne); stroke-width: 1.6; stroke-dasharray: 11 8; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.stitch-mask { fill: none; stroke: #fff; stroke-width: 24; }
+.stitch-needle { fill: var(--color-wine); }
+.thread-bar { position: fixed; inset: 0 0 auto; z-index: 90; height: 3px; pointer-events: none; opacity: 0; transform: scaleX(0); transform-origin: left; background: repeating-linear-gradient(90deg, var(--color-champagne) 0 14px, transparent 14px 20px); }
+.seal { width: 84px; height: 84px; color: var(--color-wine); overflow: visible; }
+.not-found .hanger { margin-bottom: 26px; }
+.hanger { width: 96px; color: var(--color-wine); transform-origin: 50% 6%; }
+.route { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.route li { position: relative; padding-top: 44px; text-align: center; font-size: var(--text-sm); line-height: 1.35; color: var(--color-muted); }
+.route li:not(:first-child)::before, .route li.is-done:not(:first-child)::after { position: absolute; z-index: 0; top: 17px; right: 50%; width: 100%; height: 2px; content: ""; background: repeating-linear-gradient(90deg, var(--color-line) 0 9px, transparent 9px 15px); }
+.route li.is-done:not(:first-child)::after { background: repeating-linear-gradient(90deg, var(--color-wine) 0 9px, transparent 9px 15px); }
+.route .dot { position: absolute; z-index: 1; top: 0; left: 50%; display: grid; width: 36px; height: 36px; margin-left: -18px; place-items: center; border: 1px solid var(--color-line); border-radius: 50%; background: var(--color-ivory); }
+.route li.is-done { color: var(--color-ink); }
+.route li.is-done .dot { border-color: var(--color-wine); color: var(--color-wine); }
+.route li.is-now .dot { color: var(--color-white); background: var(--color-wine); }
+.route li.is-now { font-weight: 600; }
+.quick-bar { position: fixed; z-index: 55; right: 12px; bottom: calc(85px + env(safe-area-inset-bottom)); left: 12px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 8px 8px 16px; border: 1px solid var(--color-line); background: var(--color-white); }
+@media (min-width: 761px) { .quick-bar { bottom: 12px; } }
+@media (min-width: 1024px) { .quick-bar { display: none; } }
+.sheet-ask { width: min(30rem, calc(100vw - 2rem)); }
+.word-letter { display: inline-block; }
+
+/* The admin panel's own controls. */
+.side-link { transition: background-color 0.2s, color 0.2s; }
+.side-link svg { flex: none; opacity: 0.8; }
+.side-link:hover { background: rgb(199 170 131 / 0.16); }
+.side-link[aria-current] { background: var(--color-white); color: var(--color-wine); font-weight: 600; box-shadow: inset 3px 0 var(--color-champagne); }
+.tab { position: relative; color: var(--color-muted); }
+.tab::after { position: absolute; right: 12px; bottom: -1px; left: 12px; height: 2px; content: ""; background: var(--color-wine); transform: scaleX(0); transform-origin: left; transition: transform 0.3s var(--ease-out); }
+.tab:hover, .tab[aria-current] { color: var(--color-wine); }
+.tab[aria-current] { font-weight: 600; }
+.tab:hover::after, .tab[aria-current]::after { transform: scaleX(1); }
+.tile { transition: background-color 0.2s; }
+.tile:hover { background-color: var(--color-mist); }
+.fold > summary::after { flex: none; width: 13px; height: 13px; content: ""; background: linear-gradient(var(--color-wine), var(--color-wine)) center / 13px 1.5px no-repeat, linear-gradient(var(--color-wine), var(--color-wine)) center / 1.5px 13px no-repeat; transition: rotate 0.3s var(--ease-out); }
+.fold[open] > summary::after { rotate: 135deg; }
+@media print {
+  .sheet-page { max-width: none; border: 0; padding: 0; break-after: page; }
+  .sheet-page:last-child { break-after: auto; }
+  body, .ui { background: #fff; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { interpolate-size: allow-keywords; }
+
+  /* Buttons: the colour is drawn off, or on, from one edge. */
+  .btn:not(.btn-line, .btn-danger, :disabled), .button-wine { background-color: transparent; background-image: linear-gradient(var(--color-wine), var(--color-wine)); background-repeat: no-repeat; background-position: 0 0; background-size: 100% 100%; }
+  .btn-line:not(:disabled), .btn-danger:not(:disabled), .button-light, .header-enquire { background-color: transparent; background-image: linear-gradient(var(--fill, var(--color-wine)), var(--fill, var(--color-wine))); background-repeat: no-repeat; background-position: 0 100%; background-size: 100% 0; }
+  .btn-danger { --fill: var(--color-red); }
+  .button-light { --fill: var(--color-white); }
+  .btn, .button, .header-enquire { transition: background-size 0.42s var(--ease-out), color 0.3s, border-color 0.3s, transform 0.16s; }
+  .btn:not(.btn-line, .btn-danger, :disabled):hover, .button-wine:hover { background-color: transparent; background-size: 100% 0; }
+  .btn-line:not(:disabled):hover, .btn-danger:not(:disabled):hover, .button-light:hover, .header-enquire:hover { background-color: transparent; background-size: 100% 100%; }
+  .btn:active:not(:disabled), .button:active { transform: scale(0.97); }
+  .btn svg { transition: transform 0.3s var(--ease-out); }
+  .btn:hover svg { transform: translateY(-2px); }
+
+  /* While something is being saved, a thread runs along the foot of the button. */
+  [data-busy] { position: relative; overflow: hidden; }
+  [data-busy]::after { position: absolute; right: -20px; bottom: 0; left: 0; height: 2px; content: ""; background: repeating-linear-gradient(90deg, var(--color-wine) 0 12px, transparent 12px 20px); animation: sew 0.45s linear infinite; }
+
+  /* Icons */
+  .icon-btn svg, .shop-tool svg, .quick-view, .tile svg, .side-link svg { transition: transform 0.3s var(--ease-out); }
+  .icon-btn:hover:not(:disabled) svg, .shop-tool:hover svg { transform: scale(1.14); }
+  .icon-btn:active:not(:disabled) svg, .shop-tool:active svg { transform: scale(0.86); }
+  .icon-btn:hover .lucide-x { transform: rotate(90deg); }
+  .icon-btn:hover:not(:disabled) .lucide-trash-2 { transform: rotate(-10deg) scale(1.1); }
+  .icon-btn:hover .lucide-chevron-left { transform: translateX(-3px); }
+  .icon-btn:hover .lucide-chevron-right { transform: translateX(3px); }
+  .shop-tool:hover .lucide-shopping-bag { transform: translateY(-2px) rotate(-5deg); }
+  .side-link:hover svg { transform: translateX(2px); }
+  .icon-btn[aria-pressed="true"]:focus svg { animation: pop 0.45s var(--ease-out); }
+  .shop-tool-count { animation: pop 0.45s var(--ease-out); }
+  .mobile-nav-item:active .mobile-nav-icon { transform: scale(0.88); }
+  .mobile-nav-icon { transition: transform 0.2s var(--ease-out); }
+  .choice { transition: border-color 0.2s, background-color 0.25s, color 0.25s, transform 0.16s; }
+  .choice:active { transform: scale(0.94); }
+  .choice:has(:checked) { animation: settle 0.3s var(--ease-out); }
+  .check input { transition: transform 0.16s; }
+  .check input:active { transform: scale(0.86); }
+  .input { transition: border-color 0.2s, box-shadow 0.25s; }
+  .input:focus { box-shadow: 0 0 0 4px rgb(199 170 131 / 0.3); }
+  .input[aria-invalid="true"] { animation: nudge 0.3s; }
+
+  /* Links that had no movement of their own */
+  .footer-column a, .footer-bottom a { transition: translate 0.25s var(--ease-out), color 0.2s; }
+  .footer-column a:hover { translate: 4px 0; }
+
+  /* Products */
+  .product-photo img { transition: opacity 0.5s, scale 0.9s var(--ease-out); }
+  .group:hover .product-photo img { scale: 1.045; }
+  .quick-view { transform: translateY(10px); transition: opacity 0.25s, transform 0.35s var(--ease-out), background-color 0.2s, color 0.2s; }
+  .group:hover .quick-view, .quick-view:focus-visible { transform: none; }
+  .quick-view:hover { color: var(--color-white); background: var(--color-wine); }
+
+  /* Things that arrive */
+  .enter { animation: rise 0.4s var(--ease-out); }
+  .stagger > * { animation: rise 0.5s var(--ease-out) backwards; }
+  .stagger > :nth-child(2) { animation-delay: 50ms; } .stagger > :nth-child(3) { animation-delay: 100ms; }
+  .stagger > :nth-child(4) { animation-delay: 150ms; } .stagger > :nth-child(5) { animation-delay: 200ms; }
+  .stagger > :nth-child(n + 6) { animation-delay: 240ms; }
+  .quick-bar { animation: rise 0.35s var(--ease-out); }
+  .bar { transform-origin: left; animation: grow-x 0.8s var(--ease-out); }
+  .chart-bar { transform-box: fill-box; transform-origin: bottom; animation: grow-y 0.7s var(--ease-out) backwards; }
+  .drawer[open] > * { animation: slide 0.45s var(--ease-out); }
+  @supports (animation-timeline: view()) {
+    .arrive > * { animation: arrive linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+    .word-letter { animation: letter linear both; animation-timeline: view(); animation-range: entry 0% cover 6%; }
+    .word-letter:nth-child(2) { animation-range: entry 0% cover 8%; } .word-letter:nth-child(3) { animation-range: entry 0% cover 10%; }
+    .word-letter:nth-child(4) { animation-range: entry 0% cover 12%; } .word-letter:nth-child(5) { animation-range: entry 0% cover 14%; }
+  }
+
+  /* Folding panels open smoothly where the browser can do it. */
+  .ui details::details-content { height: 0; overflow: clip; transition: height 0.35s var(--ease-out), content-visibility 0.35s allow-discrete; }
+  .ui details[open]::details-content { height: auto; }
+
+  /* Motion graphics */
+  .seal .ring { stroke-dasharray: 1; animation: draw 1.1s var(--ease-out) backwards; }
+  .seal .teeth { transform-origin: center; animation: turn 1.6s var(--ease-out); }
+  .seal .tick { stroke-dasharray: 1; animation: draw 0.5s 0.75s var(--ease-out) backwards; }
+  .hanger { animation: swing 3.4s ease-in-out 3; }
+  .hanger:hover { animation: swing 1.6s ease-in-out infinite; }
+  .route li.is-done:not(:first-child)::after { transform-origin: left; animation: reveal-x 0.55s calc(var(--i) * 0.3s) var(--ease-out) backwards; }
+  .route .dot { animation: pop 0.45s calc(var(--i) * 0.3s) var(--ease-out) backwards; }
+  .thread-bar[data-state="going"] { opacity: 1; transform: scaleX(0.82); transition: transform 6s cubic-bezier(0.08, 0.7, 0.2, 1); }
+  .thread-bar[data-state="done"] { transform: scaleX(1); opacity: 0; transition: transform 0.25s, opacity 0.3s 0.2s; }
+}
+
+@keyframes sew { to { transform: translateX(20px); } }
+@keyframes pop { 0% { scale: 0.6; } 55% { scale: 1.22; } 100% { scale: 1; } }
+@keyframes settle { from { scale: 0.93; } }
+@keyframes nudge { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
+@keyframes arrive { from { opacity: 0.15; translate: 0 34px; } }
+@keyframes letter { from { opacity: 0; translate: 0 0.55em; } }
+@keyframes slide { from { opacity: 0; translate: 24px 0; } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes grow-y { from { transform: scaleY(0); } }
+@keyframes reveal-x { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes turn { from { transform: rotate(-70deg); } }
+@keyframes swing { 0%, 100% { rotate: 0deg; } 25% { rotate: 7deg; } 75% { rotate: -7deg; } }

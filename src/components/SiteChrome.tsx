@@ -62,7 +62,7 @@ export function SiteHeader({ nav, open }: { nav: NavItem[]; open: boolean }) {
           <div className="shop-tools">
             <button type="button" className="shop-tool shop-tool-search" onClick={() => setSearch(true)} aria-label="Search the shop"><Search size={18} strokeWidth={1.5} aria-hidden="true" /></button>
             <Link className="shop-tool shop-tool-account" href={signedIn ? "/account" : "/login"} aria-label={signedIn ? "Your account" : "Sign in"}><User size={18} strokeWidth={1.5} aria-hidden="true" /></Link>
-            <button type="button" className="shop-tool" onClick={() => setBagOpen(true)} aria-label={`Open bag, ${bag.count} ${bag.count === 1 ? "piece" : "pieces"}`}><ShoppingBag size={18} strokeWidth={1.5} aria-hidden="true" />{bag.count > 0 && <span className="shop-tool-count">{bag.count}</span>}</button>
+            <button type="button" className="shop-tool" onClick={() => setBagOpen(true)} aria-label={`Open bag, ${bag.count} ${bag.count === 1 ? "piece" : "pieces"}`}><ShoppingBag size={18} strokeWidth={1.5} aria-hidden="true" />{bag.count > 0 && <span key={bag.count} className="shop-tool-count">{bag.count}</span>}</button>
           </div>
         )}
       </div>
@@ -107,19 +107,19 @@ export function MobileNav({ open }: { open: boolean }) {
 export type FooterStore = { address: string; phone: string; email: string; hours: string; gstin: string };
 
 export function SiteFooter({ nav, store, open, policies, socials }: { nav: NavItem[]; store: FooterStore; open: boolean; policies: NavItem[]; socials: NavItem[] }) {
-  const { staff } = useStore();
+  const { desk } = useStore();
   const shop = [{ label: "Shop all pieces", url: "/shop" }, { label: "Track an order", url: "/track" }, { label: "Questions", url: "/faq" }, { label: "Get help", url: "/help" }];
   return (
     <footer className="site-footer">
       <div className="footer-main">
         <div className="footer-brand-block">
-          <Link href="/" className="footer-wordmark" aria-label="Outfits by Sarté home">SARTÉ</Link>
+          <Link href="/" className="footer-wordmark" aria-label="Outfits by Sarté home">{[..."SARTÉ"].map((l) => <span key={l} className="word-letter">{l}</span>)}</Link>
           <p>A considered way to discover fashion.<br />Visit us in Rajbagh, Srinagar.</p>
         </div>
         <div className="footer-column">
           <span className="footer-heading">Explore</span>
           {[...nav, ...(open ? shop : []), ...socials].map((item) => <Link key={item.url} href={item.url}>{item.label}</Link>)}
-          {staff && <Link href="/admin">Admin panel</Link>}
+          {desk && <Link href={desk}>{desk === "/admin" ? "Admin panel" : "My deliveries"}</Link>}
         </div>
         <div className="footer-column footer-address">
           <span className="footer-heading">Visit the boutique</span>

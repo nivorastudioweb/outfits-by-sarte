@@ -39,7 +39,7 @@ export async function proxy(request: NextRequest) {
     if (!error) response.cookies.set(RENEWED, "1", cookieOptions({ name: RENEWED, value: "1", maxAge: 43_200 }));
   }
   response.headers.set("content-security-policy", csp);
-  if (request.nextUrl.pathname.startsWith("/admin")) response.headers.set("x-robots-tag", "noindex");
+  if (/^\/(admin|delivery)(\/|$)/.test(request.nextUrl.pathname)) response.headers.set("x-robots-tag", "noindex");
   return response;
 }
 

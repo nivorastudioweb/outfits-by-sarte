@@ -1,5 +1,5 @@
 /** Every simple content table the owner can edit. One description drives the list, the form and the validation. */
-export type FieldKind = "text" | "textarea" | "number" | "money" | "check" | "image" | "select" | "slug" | "link";
+export type FieldKind = "text" | "textarea" | "number" | "money" | "check" | "image" | "select" | "slug" | "link" | "date" | "code";
 export type ContentField = { name: string; label: string; kind: FieldKind; required?: boolean; max?: number; hint?: string; options?: [string, string][] };
 export type ContentType = { table: string; label: string; singular: string; note: string; title: string; detail?: string; order: string[]; view?: string; fields: ContentField[] };
 
@@ -56,6 +56,20 @@ export const contentTypes: Record<string, ContentType> = {
     fields: [
       { name: "placement", label: "Where it appears", kind: "select", required: true, options: [["header", "Top menu"], ["footer", "Footer"]] },
       { name: "label", label: "Text", kind: "text", required: true, max: 40 }, { name: "url", label: "Link", kind: "link", required: true }, sort, active,
+    ],
+  },
+  discounts: {
+    table: "discount_codes", label: "Discount codes", singular: "discount code", title: "code", detail: "note", order: ["created_at"],
+    note: "Customers type a code at checkout. Give either a percentage or an amount. Cancelled orders do not count towards the limits.",
+    fields: [
+      { name: "code", label: "Code", kind: "code", required: true, hint: "3 to 24 letters and numbers, for example WELCOME10." },
+      { name: "note", label: "What it is for", kind: "text", max: 200, hint: "Only staff see this." },
+      { name: "percent", label: "Percentage off", kind: "number", hint: "1 to 90. Leave empty if you give an amount." },
+      { name: "amount_paise", label: "Amount off, in rupees", kind: "money", hint: "Leave empty if you give a percentage." },
+      { name: "min_subtotal_paise", label: "Only for orders over, in rupees", kind: "money" },
+      { name: "max_uses", label: "How many orders may use it", kind: "number", hint: "Leave empty for no limit." },
+      { name: "starts_on", label: "First day", kind: "date" }, { name: "ends_on", label: "Last day", kind: "date" },
+      { name: "once_per_customer", label: "Each customer may use it once", kind: "check" }, { ...active, label: "Customers can use it now" },
     ],
   },
   delivery: {

@@ -1,8 +1,7 @@
 import sharp from "sharp";
-import { addToBag, as, expect, fillCheckout, razorpay, signIn, test, visit } from "./helpers";
+import { addToBag, agree, as, expect, fillCheckout, razorpay, signIn, test, visit } from "./helpers";
 
 test("a manager adds a piece with a photograph, sells it, and deletes it", async ({ page, browser }) => {
-  page.on("dialog", (d) => d.accept());
   await signIn(page, "manager");
   const name = `Test piece ${Date.now()}`;
   await page.goto("/admin/products/new");
@@ -29,6 +28,7 @@ test("a manager adds a piece with a photograph, sells it, and deletes it", async
   await visitor.close();
 
   await page.getByRole("button", { name: "Delete piece" }).click();
+  await agree(page);
   await page.waitForURL("**/admin/products");
   await expect(page.locator("main")).not.toContainText(name);
 });
@@ -51,7 +51,6 @@ test("staff take a paid order through delivery, tracking and refund", async ({ p
   const number = (await page.locator("main").innerText()).match(/SRT-?\w+|[A-Z]{2,}-[A-Z0-9-]+/)![0];
 
   const staff = await as(browser, "manager");
-  staff.on("dialog", (d) => d.accept());
   await staff.goto(`/admin/orders?q=${number}`);
   await staff.getByRole("link", { name: number }).click();
   await staff.getByRole("button", { name: "Start preparing" }).click();
@@ -71,9 +70,11 @@ test("staff take a paid order through delivery, tracking and refund", async ({ p
   await staff.getByLabel("Amount in rupees").fill("99999");
   await staff.getByLabel("Reason").fill("Test");
   await staff.getByRole("button", { name: "Send refund" }).click();
+  await agree(staff);
   await expect(staff.getByText("That is more than is left to refund")).toBeVisible();
   await staff.getByLabel("Amount in rupees").fill("1000");
   await staff.getByRole("button", { name: "Send refund" }).click();
+  await agree(staff);
   await expect(staff.locator("main")).toContainText("Partly refunded");
   await staff.goto("/admin");
   await expect(staff.getByRole("img", { name: /Paid sales/ })).toBeVisible();
@@ -83,14 +84,18 @@ test("staff take a paid order through delivery, tracking and refund", async ({ p
 test("each role sees only what it may use", async ({ browser }) => {
   const support = await as(browser, "support");
   expect((await support.goto("/admin/orders"))?.status()).toBe(200);
-  for (const path of ["/admin/settings", "/admin/products/new", "/admin/staff", "/admin/content", "/admin/newsletter"]) { await support.goto(path); await expect(support.locator("h1").last(), path).toContainText("isn’t here"); }
+  for (const path of ["/admin/settings", "/admin/products/new", "/admin/staff", "/admin/content", "/admin/newsletter", "/admin/reports", "/admin/content/discounts"]) { await support.goto(path); await expect(support.locator("h1").last(), path).toContainText("isn’t here"); }
+  expect((await support.request.get("/api/admin/export/orders")).status()).toBe(404);
   await support.context().close();
   const manager = await as(browser, "manager");
   await manager.goto("/admin/staff");
   await expect(manager.locator("h1").last()).toContainText("isn’t here");
   await manager.context().close();
+});
+
+test("every admin page opens for the owner", async ({ browser }) => {
   const owner = await as(browser, "owner");
-  for (const path of ["", "/orders", "/products", "/inventory", "/customers", "/inbox", "/reviews", "/content", "/pages", "/newsletter", "/settings", "/staff", "/activity", "/content/collections", "/content/categories", "/content/banners", "/content/testimonials", "/content/faqs", "/content/navigation", "/content/delivery", "/content/faqs/new", "/pages/returns"]) {
+  for (const path of ["", "/orders", "/products", "/inventory", "/customers", "/inbox", "/reviews", "/content", "/pages", "/newsletter", "/settings", "/staff", "/activity", "/content/collections", "/content/categories", "/content/banners", "/content/testimonials", "/content/faqs", "/content/navigation", "/content/delivery", "/content/faqs/new", "/pages/returns", "/delivery", "/delivery?view=way", "/delivery?view=done", "/delivery?view=back", "/orders/new", "/search?q=velvet", "/reports", "/reports?days=365", "/help", "/content/discounts", "/content/discounts/new"]) {
     expect((await owner.goto(`/admin${path}`))?.status(), path).toBe(200);
     await expect(owner.getByRole("heading", { level: 1 }), path).toBeVisible();
   }
@@ -98,7 +103,6 @@ test("each role sees only what it may use", async ({ browser }) => {
 });
 
 test("content edits reach the site at once", async ({ page, browser }) => {
-  page.on("dialog", (d) => d.accept());
   await signIn(page, "manager");
   const question = `Test question ${Date.now()}?`;
   await page.goto("/admin/content/faqs/new");
@@ -114,6 +118,7 @@ test("content edits reach the site at once", async ({ page, browser }) => {
   await visitor.close();
   await page.getByRole("link", { name: question }).click();
   await page.getByRole("button", { name: "Delete this question" }).click();
+  await agree(page);
   await page.waitForURL("**/admin/content/faqs");
   await expect(page.locator("main")).not.toContainText(question);
 });
@@ -137,9 +142,9 @@ test("a message from the help page lands in the inbox", async ({ page, browser }
 
 test("the store always keeps an owner", async ({ browser }) => {
   const page = await as(browser, "owner");
-  page.on("dialog", (d) => d.accept());
   await page.goto("/admin/staff");
   await page.locator("li", { hasText: "owner@local.test" }).getByRole("button", { name: "Remove" }).click();
+  await agree(page);
   await expect(page.getByText("The store needs at least one owner.")).toBeVisible();
   await page.context().close();
 });

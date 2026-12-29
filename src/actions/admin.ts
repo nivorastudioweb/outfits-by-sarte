@@ -1,4 +1,5 @@
 "use server";
+import { randomBytes } from "node:crypto";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -6,12 +7,12 @@ import { z } from "zod";
 import { audit, explain, isId, isLink, isOwnImage } from "@/lib/admin";
 import { staffAction } from "@/lib/auth";
 import { contentTypes, type ContentField } from "@/lib/content-types";
-import { asUser, service } from "@/lib/db";
+import { asUser, dbCode, service } from "@/lib/db";
 import { sendOrderEmail } from "@/lib/email";
 import { statusLabel } from "@/lib/format";
-import { formatPaise, parseRupees } from "@/lib/money";
+import { formatPaise, orderTotals, parseRupees } from "@/lib/money";
 import { createProviderRefund } from "@/lib/razorpay";
-import { fieldErrors, type FormState } from "@/lib/schemas";
+import { addressSchema, email as emailSchema, fieldErrors, phone, type FormState } from "@/lib/schemas";
 
 /*
  * Every action checks the role here, then runs as that person, so row-level security checks it again.
@@ -190,6 +191,153 @@ export async function refundOrder(_: FormState, form: FormData): Promise<FormSta
   }
 }
 
+// Delivery -------------------------------------------------------------------------
+
+const ids = (form: FormData) => [...new Set(form.getAll("id").map(String).filter(isId))].slice(0, 50);
+const orders = (n: number) => (n === 1 ? "1 order" : `${n} orders`);
+
+export async function setPacked(_: FormState, form: FormData): Promise<FormState> {
+  const list = ids(form), packed = get(form, "packed") !== "no";
+  if (!list.length) return { message: "Tick the orders first." };
+  try {
+    const viewer = await staffAction("support");
+    await asUser(viewer.id, async (tx) => { for (const id of list) { await tx`select private.set_packed(${id}, ${packed})`; await audit(tx, viewer, packed ? "packed" : "unpacked", "order", id); } });
+  } catch (error) { return explain(error); }
+  updateTag("catalog"); refresh();
+  return { ok: true, message: packed ? `${orders(list.length)} packed.` : "Moved back to packing." };
+}
+
+/** Saves who carries it, then marks it as sent. All chosen orders move together or none do. */
+export async function sendOut(_: FormState, form: FormData): Promise<FormState> {
+  const list = ids(form), person = get(form, "person"), courier = get(form, "courier").slice(0, 80), number = get(form, "tracking_number").slice(0, 80), url = get(form, "tracking_url").slice(0, 500), date = get(form, "estimated_delivery");
+  if (!list.length) return { message: "Tick the orders first." };
+  const errors: Record<string, string> = {};
+  if (url && !/^https:\/\/\S+$/.test(url)) errors.tracking_url = "The tracking link must start with https://";
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.estimated_delivery = "Choose a date.";
+  if (list.length > 1 && number) errors.tracking_number = "Each parcel has its own tracking number. Send these one at a time.";
+  if (!person && !courier) errors.courier = "Choose a delivery person or enter the courier.";
+  if (Object.keys(errors).length) return { errors };
+  try {
+    const viewer = await staffAction("support");
+    await asUser(viewer.id, async (tx) => {
+      for (const id of list) {
+        await tx`select private.assign_delivery(${id}, ${isId(person) ? person : null})`;
+        await tx`update public.orders set courier = ${courier}, tracking_number = ${number}, tracking_url = ${url}, estimated_delivery = coalesce(${date || null}::date, estimated_delivery) where id = ${id}`;
+        await tx`select private.set_order_status(${id}, 'shipped')`;
+        await audit(tx, viewer, "sent_out", "order", id, { courier, number });
+      }
+    });
+  } catch (error) { return explain(error); }
+  after(async () => { for (const id of list) await sendOrderEmail(id, "shipped"); });
+  updateTag("catalog"); refresh();
+  return { ok: true, message: `${orders(list.length)} on the way.` };
+}
+
+export async function assignDelivery(_: FormState, form: FormData): Promise<FormState> {
+  const id = get(form, "id"), person = get(form, "person");
+  try {
+    const viewer = await staffAction("support");
+    await asUser(viewer.id, async (tx) => { await tx`select private.assign_delivery(${id}, ${isId(person) ? person : null})`; await audit(tx, viewer, "assigned", "order", id); });
+  } catch (error) { return explain(error); }
+  refresh();
+  return { ok: true, message: person ? "Handed over. It is on their list now." : "Nobody is carrying this now." };
+}
+
+export async function returnOrder(_: FormState, form: FormData): Promise<FormState> {
+  const id = get(form, "id"), reason = get(form, "reason");
+  if (!reason) return { errors: { reason: "Write what happened. Only staff see it." } };
+  try {
+    const viewer = await staffAction("support");
+    await asUser(viewer.id, async (tx) => { await tx`select private.return_order(${id}, ${get(form, "restock") === "on"}, ${reason})`; await audit(tx, viewer, "came_back", "order", id, { reason: reason.slice(0, 200) }); });
+  } catch (error) { return explain(error); }
+  updateTag("catalog"); refresh();
+  return { ok: true, message: "Closed. The parcel is recorded as back at the boutique." };
+}
+
+export async function addNote(_: FormState, form: FormData): Promise<FormState> {
+  const id = get(form, "id"), note = get(form, "note").slice(0, 1000);
+  try {
+    const viewer = await staffAction("support");
+    await asUser(viewer.id, async (tx) => { await tx`select private.add_order_note(${id}, ${note})`; });
+  } catch (error) { return explain(error); }
+  refresh();
+  return { ok: true, message: "Note added. Only staff can see it." };
+}
+
+/** Used on the delivery person's own screen. The database checks that the parcel is theirs. */
+export async function handOver(_: FormState, form: FormData): Promise<FormState> {
+  const id = get(form, "id");
+  try { const viewer = await staffAction("delivery"); await asUser(viewer.id, (tx) => tx`select private.deliver_mine(${id}, ${get(form, "receiver")})`); }
+  catch (error) { return explain(error); }
+  after(() => sendOrderEmail(id, "delivered"));
+  updateTag("catalog"); refresh();
+  return { ok: true, message: "Delivered. Thank you." };
+}
+export async function couldNotDeliver(_: FormState, form: FormData): Promise<FormState> {
+  const reason = get(form, "reason");
+  if (!["Nobody was there.", "The phone was not answered.", "The address could not be found.", "The customer asked for another day.", "The parcel was refused."].includes(reason)) return { errors: { reason: "Choose what happened." } };
+  try { const viewer = await staffAction("delivery"); await asUser(viewer.id, (tx) => tx`select private.delivery_attempt(${get(form, "id")}, ${reason})`); }
+  catch (error) { return explain(error); }
+  refresh();
+  return { ok: true, message: "Saved. The boutique and the customer can see it." };
+}
+
+/** An order taken by phone, on WhatsApp or in the boutique. It goes through the same checks as one from the site. */
+export async function takeOrder(_: FormState, form: FormData): Promise<FormState> {
+  const picked = form.getAll("variant").map(String).map((id, i) => ({ id, quantity: Number(form.getAll("quantity")[i]) })).filter((l) => isId(l.id));
+  if (!picked.length) return { message: "Choose at least one piece." };
+  if (picked.some((l) => !Number.isInteger(l.quantity) || l.quantity < 1 || l.quantity > 10)) return { message: "Quantities go from 1 to 10." };
+  if (new Set(picked.map((l) => l.id)).size !== picked.length) return { message: "The same piece is listed twice. Raise its quantity instead." };
+  const who = z.object({ name: z.string().trim().min(2, "Enter the customer’s name.").max(120), phone, email: emailSchema }).safeParse(Object.fromEntries(form));
+  const errors = who.success ? {} : fieldErrors(who.error);
+  let id: string;
+  try {
+    const viewer = await staffAction("support");
+    const [method] = await asUser(viewer.id, (tx) => tx`select * from public.shipping_methods where id = ${isId(get(form, "method")) ? get(form, "method") : null} and active`);
+    if (!method) return { message: "Choose how the customer receives it.", errors };
+    const where = method.is_pickup ? null : addressSchema.safeParse({ ...Object.fromEntries(form), full_name: get(form, "name") });
+    if (where && !where.success) Object.assign(errors, fieldErrors(where.error));
+    if (!who.success || Object.keys(errors).length) return { message: "Some details need attention.", errors };
+    id = await service().begin(async (tx) => {
+      const [cart] = await tx`insert into public.carts default values returning id`;
+      await tx`insert into public.cart_items ${tx(picked.map((l) => ({ cart_id: cart.id, variant_id: l.id, quantity: l.quantity })))}`;
+      const [sum] = await tx`select sum(coalesce(v.price_paise, p.sale_price_paise, p.price_paise) * ci.quantity)::int as subtotal from public.cart_items ci join public.product_variants v on v.id = ci.variant_id join public.products p on p.id = v.product_id where ci.cart_id = ${cart.id}`;
+      const [tax] = await tx`select value from public.settings where key = 'tax'`;
+      const { total } = orderTotals(sum.subtotal, method as never, tax.value);
+      const [placed] = await tx`select private.place_order(${cart.id}, null, ${get(form, "key")}, ${who.data.email}, ${who.data.phone}, ${who.data.name}, ${where?.success ? tx.json(where.data) : null}, ${method.id}, 'cod', ${get(form, "note").slice(0, 500)}, ${total}, '', true) as id`;
+      await tx`delete from public.carts where id = ${cart.id}`;
+      return placed.id as string;
+    });
+    await asUser(viewer.id, async (tx) => { await tx`select private.add_order_note(${id}, 'Taken by the boutique, not placed on the site.')`; await audit(tx, viewer, "taken", "order", id); });
+  } catch (error) {
+    const { code, detail } = dbCode(error);
+    if (code === "OUT_OF_STOCK") return { message: `${detail} does not have enough stock left.` };
+    if (code === "ITEM_UNAVAILABLE") return { message: `${detail} is not for sale at the moment. Publish it first.` };
+    return explain(error);
+  }
+  after(() => sendOrderEmail(id, "confirmed"));
+  updateTag("catalog");
+  redirect(`/admin/orders/${id}`);
+}
+
+export async function copyProduct(_: FormState, form: FormData): Promise<FormState> {
+  let made = "";
+  try {
+    const viewer = await staffAction("manager");
+    made = await asUser(viewer.id, async (tx) => {
+      const [old] = await tx`select * from public.products where id = ${get(form, "id")}`;
+      if (!old) throw new Error("FORBIDDEN");
+      const tag = randomBytes(2).toString("hex");
+      const [p] = await tx`insert into public.products (slug, name, summary, description, fabric_care, category_id, price_paise, sale_price_paise) values (${`${old.slug.slice(0, 74)}-${tag}`}, ${`${old.name.slice(0, 150)} copy`}, ${old.summary}, ${old.description}, ${old.fabric_care}, ${old.category_id}, ${old.price_paise}, ${old.sale_price_paise}) returning id`;
+      await tx`insert into public.product_images (product_id, url, alt, color, sort) select ${p.id}, url, alt, color, sort from public.product_images where product_id = ${old.id}`;
+      await tx`insert into public.product_variants (product_id, sku, size, color, color_hex, price_paise, stock, low_stock_at, active, sort) select ${p.id}, left(sku, 58) || ${`-${tag.toUpperCase()}`}, size, color, color_hex, price_paise, 0, low_stock_at, active, sort from public.product_variants where product_id = ${old.id}`;
+      await audit(tx, viewer, "copy", "product", p.id, { name: old.name });
+      return p.id as string;
+    });
+  } catch (error) { return explain(error); }
+  redirect(`/admin/products/${made}`);
+}
+
 // Reviews and messages ------------------------------------------------------------
 
 export async function moderateReview(_: FormState, form: FormData): Promise<FormState> {
@@ -222,13 +370,15 @@ function readField(f: ContentField, form: FormData): { value?: string | number |
   if (!raw) {
     if (f.required) return { error: `${f.label} is required.` };
     if (f.name === "sort") return { value: 0 };
-    return { value: ["number", "money", "image"].includes(f.kind) || f.name === "rating" ? null : "" };
+    return { value: ["number", "money", "image", "date"].includes(f.kind) || f.name === "rating" ? null : "" };
   }
   if (f.max && raw.length > f.max) return { error: `${f.label} can have up to ${f.max} characters.` };
   switch (f.kind) {
     case "number": return /^\d{1,5}$/.test(raw) ? { value: Number(raw) } : { error: `${f.label} must be a whole number.` };
     case "money": { const paise = parseRupees(raw); return paise === null ? { error: `${f.label} must be an amount, for example 250.` } : { value: paise || (f.required ? 0 : null) }; }
     case "slug": return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(raw) ? { value: raw.slice(0, 80) } : { error: "The web address can use small letters, numbers and hyphens." };
+    case "date": return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? { value: raw } : { error: `${f.label} must be a date.` };
+    case "code": return /^[A-Z0-9]{3,24}$/.test(raw.toUpperCase()) ? { value: raw.toUpperCase() } : { error: "The code can use 3 to 24 letters and numbers, with no spaces." };
     case "link": return isLink(raw) ? { value: raw } : { error: `${f.label} must start with / or https://` };
     case "image": return isOwnImage(raw) ? { value: raw } : { error: "Upload the photograph here instead of linking to it." };
     case "select": return f.options!.some(([v]) => v === raw) ? { value: f.name === "rating" ? Number(raw) : raw } : { error: `Choose an option for ${f.label.toLowerCase()}.` };
@@ -242,6 +392,12 @@ export async function saveContent(_: FormState, form: FormData): Promise<FormSta
   const row: Record<string, string | number | boolean | null> = {}, errors: Record<string, string> = {};
   for (const f of type.fields) { const { value, error } = readField(f, form); if (error) errors[f.name] = error; else row[f.name] = value!; }
   if (type.table === "shipping_methods" && row.min_days !== null && row.max_days !== null && Number(row.min_days) > Number(row.max_days)) errors.max_days = "The slowest time cannot be shorter than the fastest.";
+  if (type.table === "discount_codes") {
+    if ((row.percent === null) === (row.amount_paise === null)) errors.percent = "Give either a percentage or an amount, not both.";
+    if (row.percent !== null && (Number(row.percent) < 1 || Number(row.percent) > 90)) errors.percent = "The percentage must be from 1 to 90.";
+    if (row.max_uses === 0) errors.max_uses = "Leave the limit empty, or enter 1 or more.";
+    if (row.starts_on && row.ends_on && row.ends_on < row.starts_on) errors.ends_on = "The last day cannot be before the first.";
+  }
   if (Object.keys(errors).length) return { message: "Some details need attention.", errors };
   let saved = id;
   try {
@@ -330,7 +486,7 @@ export async function saveSettings(_: FormState, form: FormData): Promise<FormSt
 
 export async function setStaff(_: FormState, form: FormData): Promise<FormState> {
   const role = get(form, "role"), email = get(form, "email").toLowerCase();
-  if (!["support", "manager", "owner", "none"].includes(role)) return { message: "Choose a role." };
+  if (!["delivery", "support", "manager", "owner", "none"].includes(role)) return { message: "Choose a role." };
   try {
     const viewer = await staffAction("owner");
     const found = await asUser(viewer.id, async (tx) => {

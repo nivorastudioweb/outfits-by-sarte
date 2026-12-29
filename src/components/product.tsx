@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import type { Card, Product } from "@/lib/catalog";
 import { formatPaise } from "@/lib/money";
@@ -27,11 +27,11 @@ export function ProductCard({ product: p, priority = false }: { product: Card; p
   const sizes = "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw";
   return (
     <article className="group relative">
-      <div className="relative aspect-[4/5] overflow-hidden bg-paper">
+      <div className="product-photo relative aspect-[4/5] overflow-hidden bg-paper">
         {p.images[0] && <Image src={p.images[0].url} alt={p.images[0].alt || p.name} fill sizes={sizes} priority={priority} className="object-cover" />}
-        {p.images[1] && <Image src={p.images[1].url} alt="" fill sizes={sizes} className="object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100 max-md:hidden" />}
+        {p.images[1] && <Image src={p.images[1].url} alt="" fill sizes={sizes} className="object-cover opacity-0 group-hover:opacity-100 max-md:hidden" />}
         {(!p.in_stock || p.sale !== null) && <span className={`absolute top-0 left-0 px-3 py-1 text-xs text-white ${p.in_stock ? "bg-red" : "bg-ink"}`}>{p.in_stock ? "Sale" : "Sold out"}</span>}
-        {p.in_stock && <button type="button" onClick={() => setQuick(true)} className="absolute inset-x-3 bottom-3 z-10 hidden min-h-11 bg-white text-sm opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 md:block" aria-label={`Quick view of ${p.name}`}>Quick view</button>}
+        {p.in_stock && <button type="button" onClick={() => setQuick(true)} className="quick-view absolute inset-x-3 bottom-3 z-10 hidden min-h-11 bg-white text-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 md:block" aria-label={`Quick view of ${p.name}`}>Quick view</button>}
       </div>
       <SaveButton id={p.id} name={p.name} className="absolute top-0 right-0 z-10 bg-white/85" />
       <div className="pt-3">
@@ -45,7 +45,7 @@ export function ProductCard({ product: p, priority = false }: { product: Card; p
 }
 
 export function ProductGrid({ products, priority = 0 }: { products: Card[]; priority?: number }) {
-  return <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">{products.map((p, i) => <li key={p.id}><ProductCard product={p} priority={i < priority} /></li>)}</ul>;
+  return <ul className="arrive grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">{products.map((p, i) => <li key={p.id}><ProductCard product={p} priority={i < priority} /></li>)}</ul>;
 }
 
 function QuickView({ slug, name, onClose }: { slug: string; name: string; onClose: () => void }) {
@@ -90,23 +90,31 @@ export function PurchasePanel({ product, compact = false, onAdded, onColor }: { 
   const [size, setSize] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [ask, setAsk] = useState(false);
+  const [away, setAway] = useState(false);
+  const panel = useRef<HTMLDivElement>(null), buttons = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (compact || !buttons.current) return;
+    const seen = new IntersectionObserver(([e]) => setAway(!e.isIntersecting));
+    seen.observe(buttons.current);
+    return () => seen.disconnect();
+  }, [compact]);
   const chosen = hasSizes ? inColor.find((v) => v.size === size) : inColor[0];
   const soldOut = !variants.some((v) => v.stock > 0);
   const base = product.sale ?? product.price;
 
   async function submit(buyNow: boolean) {
-    if (!chosen) { setAsk(true); return; }
+    if (!chosen) { setAsk(true); panel.current?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     const inside = await add(chosen.id, Math.min(quantity, chosen.stock), !buyNow);
     if (inside && buyNow) router.push("/checkout");
     if (inside) onAdded?.();
   }
 
   return (
-    <div className="grid gap-6">
+    <div ref={panel} className="grid gap-6">
       {colors.length > 0 && (
         <fieldset><legend className="mb-2 text-sm">Colour: <span className="font-medium">{color}</span></legend>
           <div className="flex flex-wrap gap-2">{colors.map(([name, hex]) => (
-            <label key={name} className="relative grid h-11 min-w-11 place-items-center border border-line px-1.5 has-checked:border-ink has-checked:outline-1 has-checked:outline-ink has-focus-visible:outline-2" title={name}>
+            <label key={name} className="choice relative grid h-11 min-w-11 place-items-center border border-line px-1.5 has-checked:border-ink has-checked:outline-1 has-checked:outline-ink has-focus-visible:outline-2" title={name}>
               <input type="radio" name={`color-${product.id}`} className="sr-only" checked={color === name} onChange={() => { setColor(name); setQuantity(1); onColor?.(name); }} />
               {hex ? <span className="h-7 w-7 border border-ink/15" style={{ backgroundColor: hex }}><span className="sr-only">{name}</span></span> : <span className="px-2 text-sm">{name}</span>}
             </label>))}</div>
@@ -116,7 +124,7 @@ export function PurchasePanel({ product, compact = false, onAdded, onColor }: { 
         <fieldset aria-describedby={ask && !chosen ? "size-help" : undefined}>
           <legend className="mb-2 flex w-full justify-between text-sm"><span>Size{size && <>: <span className="font-medium">{size}</span></>}</span><Link href="/size-guide" className="link">Size guide</Link></legend>
           <div className="flex flex-wrap gap-2">{inColor.map((v) => (
-            <label key={v.id} className={`relative grid h-12 min-w-14 place-items-center border px-3 has-checked:border-wine has-checked:bg-wine has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-wine ${v.stock ? "border-line hover:border-ink" : "cursor-not-allowed border-line text-muted line-through"}`}>
+            <label key={v.id} className={`choice relative grid h-12 min-w-14 place-items-center border px-3 has-checked:border-wine has-checked:bg-wine has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-wine ${v.stock ? "border-line hover:border-ink" : "cursor-not-allowed border-line text-muted line-through"}`}>
               <input type="radio" name={`size-${product.id}`} className="sr-only" disabled={!v.stock} checked={size === v.size} onChange={() => { setSize(v.size); setQuantity(1); setAsk(false); }} />
               {v.size}{!v.stock && <span className="sr-only"> sold out</span>}
             </label>))}</div>
@@ -128,10 +136,14 @@ export function PurchasePanel({ product, compact = false, onAdded, onColor }: { 
           {chosen && <p className="text-sm">{chosen.stock === 0 ? "Sold out" : chosen.stock <= 3 ? `Only ${chosen.stock} left` : "In stock"}</p>}</div>
       )}
       {chosen && chosen.price !== base && <p>This option is <strong className="font-medium">{formatPaise(chosen.price)}</strong>.</p>}
-      <div className="grid gap-3">
-        <button type="button" className="btn" disabled={busy || soldOut || chosen?.stock === 0} onClick={() => submit(false)}>{soldOut || chosen?.stock === 0 ? "Sold out" : busy ? "Adding…" : "Add to bag"}</button>
+      <div ref={buttons} className="grid gap-3">
+        <button type="button" className="btn" data-busy={busy || undefined} disabled={busy || soldOut || chosen?.stock === 0} onClick={() => submit(false)}>{soldOut || chosen?.stock === 0 ? "Sold out" : busy ? "Adding…" : "Add to bag"}</button>
         {!compact && !soldOut && <button type="button" className="btn btn-line" disabled={busy || chosen?.stock === 0} onClick={() => submit(true)}>Buy now</button>}
       </div>
+      {away && !compact && !soldOut && (
+        <div className="quick-bar"><p className="min-w-0 text-sm"><span className="block truncate font-medium">{product.name}</span>{formatPaise(chosen?.price ?? base)}{size && `, ${size}`}</p>
+          <button type="button" className="btn btn-sm flex-none" disabled={busy || chosen?.stock === 0} onClick={() => submit(false)} aria-label={chosen ? `Add ${product.name} to bag` : undefined}>{chosen ? "Add" : "Choose a size"}</button></div>
+      )}
     </div>
   );
 }

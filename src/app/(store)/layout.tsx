@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BagDrawer } from "@/components/bag";
 import { JsonLd } from "@/components/json-ld";
+import { PageThread } from "@/components/motion";
 import { MobileNav, SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { StoreProvider } from "@/components/store";
 import { getContent } from "@/lib/content";
@@ -16,6 +17,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
 
   return (
     <StoreProvider>
+      <PageThread />
       <a className="skip-link" href="#main">Skip to content</a>
       {notice && <p className="site-notice">{announcement.link ? <Link href={announcement.link}>{announcement.text}</Link> : announcement.text}</p>}
       <SiteHeader nav={links("header")} open={open} />

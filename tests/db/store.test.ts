@@ -7,7 +7,7 @@ const url = process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@127.0
 if (!/127\.0\.0\.1|localhost/.test(url)) throw new Error("These tests write data. They only run against a local database.");
 const sql = postgres(url, { max: 12, onnotice: () => {} });
 const tag = randomUUID().slice(0, 8);
-const people = { ann: randomUUID(), ben: randomUUID(), support: randomUUID(), manager: randomUUID(), owner: randomUUID() };
+const people = { ann: randomUUID(), ben: randomUUID(), support: randomUUID(), courier: randomUUID(), manager: randomUUID(), owner: randomUUID() };
 let product: string, variant: string, method: string;
 
 const as = <T>(id: string | null, run: (tx: TransactionSql) => Promise<T>) => sql.begin(async (tx) => {
@@ -20,9 +20,9 @@ async function bag(quantity = 1, user: string | null = null) {
   await sql`insert into cart_items values (${c.id}, ${variant}, ${quantity})`;
   return c.id as string;
 }
-const order = async (cart: string, o: { user?: string | null; key?: string; total?: number; pay?: string } = {}) =>
+const order = async (cart: string, o: { user?: string | null; key?: string; total?: number; pay?: string; code?: string; staff?: boolean } = {}) =>
   (await sql`select private.place_order(${cart}, ${o.user ?? null}, ${o.key ?? randomUUID()}, ${`${tag}@test.invalid`}, '+919000000000', 'Test Person',
-    ${sql.json({ city: "Srinagar" })}, ${method}, ${o.pay ?? "online"}, '', ${o.total ?? 110000}) as id`)[0].id as string;
+    ${sql.json({ city: "Srinagar" })}, ${method}, ${o.pay ?? "online"}, '', ${o.total ?? 110000}, ${o.code ?? ""}, ${o.staff ?? false}) as id`)[0].id as string;
 const stock = async () => (await sql`select stock from product_variants where id = ${variant}`)[0].stock as number;
 const setStock = (n: number) => sql`update product_variants set stock = ${n} where id = ${variant}`;
 const get = async (id: string) => (await sql`select * from orders where id = ${id}`)[0];
@@ -38,6 +38,7 @@ beforeAll(async () => {
     await sql`insert into neon_auth."user" (id, name, email, "emailVerified", role) values (${id}, ${name}, ${`${name}-${tag}@test.invalid`}, true, 'owner')`;
     await sql`select private.ensure_profile(${id})`;
     if (["support", "manager", "owner"].includes(name)) await sql`insert into staff values (${id}, ${name})`;
+    if (name === "courier") await sql`insert into staff values (${id}, 'delivery')`;
   }
   [{ id: product }] = await sql`insert into products (slug, name, price_paise, status) values (${`t-${tag}`}, 'Test piece', 100000, 'published') returning id` as unknown as [{ id: string }];
   [{ id: variant }] = await sql`insert into product_variants (product_id, sku, size, stock) values (${product}, ${`T-${tag}`}, 'M', 5) returning id` as unknown as [{ id: string }];
@@ -48,6 +49,7 @@ afterAll(async () => {
   await sql`delete from refunds where payment_id in (select p.id from payments p join orders o on o.id = p.order_id where o.email = ${`${tag}@test.invalid`})`;
   await sql`delete from payments where order_id in (select id from orders where email = ${`${tag}@test.invalid`})`;
   await sql`delete from orders where email = ${`${tag}@test.invalid`}`;
+  await sql`delete from discount_codes where note = ${tag}`;
   await sql`delete from products where id = ${product}`;
   await sql`delete from shipping_methods where id = ${method}`;
   await sql`delete from carts where user_id is null and id not in (select cart_id from cart_items)`;
@@ -142,6 +144,102 @@ describe("payments", () => {
     await sql`select private.settle_refund(${refund_id}, ${`rfnd_${tag}`}, 'processed')`;
     await sql`select private.settle_refund(null, ${`rfnd_${tag}`}, 'processed')`;
     expect(await get(id)).toMatchObject({ refunded_paise: 60000, payment_status: "partially_refunded" });
+  });
+});
+
+describe("discount codes", () => {
+  const code = async (o: Record<string, unknown> = {}) => {
+    const c = `T${randomUUID().slice(0, 8)}`.toUpperCase();
+    await sql`insert into discount_codes ${sql({ code: c, note: tag, percent: 10, active: true, ...o })}`;
+    return c;
+  };
+  it("takes the discount off the pieces, not the delivery", async () => {
+    const id = await order(await bag(2), { code: (await code()).toLowerCase(), total: 190000 });
+    expect(await get(id)).toMatchObject({ subtotal_paise: 200000, discount_paise: 20000, shipping_paise: 10000, total_paise: 190000 });
+  });
+  it("never lets a fixed amount exceed the price", async () => {
+    const id = await order(await bag(), { code: await code({ percent: null, amount_paise: 9000000 }), total: 10100 });
+    expect((await get(id)).total_paise).toBe(10100);
+  });
+  it("refuses codes that are off, early, over, too small or unknown", async () => {
+    for (const c of [await code({ active: false }), await code({ starts_on: "2999-01-01" }), await code({ ends_on: "2001-01-01" }), "NOSUCHCODE"]) await expect(order(await bag(), { code: c }), c).rejects.toThrow("CODE_INVALID");
+    await expect(order(await bag(), { code: await code({ min_subtotal_paise: 500000 }) })).rejects.toThrow("CODE_MINIMUM:500000");
+    expect(await stock()).toBe(5);
+  });
+  it("counts its uses, even when everyone presses at once", async () => {
+    const c = await code({ max_uses: 1 }), carts = await Promise.all([1, 2, 3, 4].map(() => bag()));
+    const results = await Promise.allSettled(carts.map((x) => order(x, { code: c, total: 100000 })));
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+  });
+  it("can be limited to one order each", async () => {
+    const c = await code({ once_per_customer: true });
+    await order(await bag(), { code: c, total: 100000 });
+    await expect(order(await bag(), { code: c, total: 100000 })).rejects.toThrow("CODE_ALREADY_USED");
+  });
+  it("is never listed to shoppers, and only managers change it", async () => {
+    const c = await code();
+    expect(await as(people.ann, (tx) => tx`select 1 from discount_codes`)).toHaveLength(0);
+    await expect(as(null, (tx) => tx`select 1 from discount_codes`)).rejects.toThrow("permission denied");
+    await expect(as(people.ann, (tx) => tx`select private.discount_for(${c}, 100000, '')`)).rejects.toThrow("permission denied");
+    expect(await as(people.support, (tx) => tx`update discount_codes set percent = 90 where code = ${c} returning 1`)).toHaveLength(0);
+    expect(await as(people.manager, (tx) => tx`update discount_codes set percent = 20 where code = ${c} returning 1`)).toHaveLength(1);
+  });
+});
+
+describe("deliveries", () => {
+  const sent = async (to: string | null = people.courier, user: string | null = null) => {
+    const id = await order(await bag(1, user), { pay: "cod", staff: true, user });
+    await as(people.support, async (tx) => { await tx`select private.set_packed(${id}, true)`; await tx`select private.assign_delivery(${id}, ${to})`; await tx`select private.set_order_status(${id}, 'shipped')`; });
+    return id;
+  };
+  it("shows a delivery person only their own parcels, and nothing else in the store", async () => {
+    const mine = await sent(), other = await sent(people.support);
+    const list = await as(people.courier, (tx) => tx`select * from private.my_deliveries()`);
+    expect(list.map((r) => r.id)).toContain(mine);
+    expect(list.map((r) => r.id)).not.toContain(other);
+    expect(Object.keys(list[0])).not.toContain("email");
+    for (const table of ["orders", "order_items", "order_events", "payments", "discount_codes", "support_requests"]) expect(await as(people.courier, (tx) => tx`select 1 from ${tx(table)}`), table).toHaveLength(0);
+    expect(await as(people.courier, (tx) => tx`select 1 from profiles where id <> ${people.courier}`)).toHaveLength(0);
+    await expect(as(people.courier, (tx) => tx`select private.deliver_mine(${other}, '')`)).rejects.toThrow("FORBIDDEN");
+    await expect(as(people.courier, (tx) => tx`select private.delivery_attempt(${other}, 'x')`)).rejects.toThrow("FORBIDDEN");
+    for (const call of ["set_packed", "return_order", "set_order_status"] as const) await expect(as(people.courier, (tx) => call === "set_packed" ? tx`select private.set_packed(${mine}, false)` : call === "return_order" ? tx`select private.return_order(${mine}, true, 'x')` : tx`select private.set_order_status(${mine}, 'delivered')`), call).rejects.toThrow("FORBIDDEN");
+  });
+  it("records the cash when a parcel is handed over, once", async () => {
+    const id = await sent();
+    await as(people.courier, (tx) => tx`select private.delivery_attempt(${id}, 'Nobody was there.')`);
+    for (let i = 0; i < 2; i++) await as(people.courier, (tx) => tx`select private.deliver_mine(${id}, 'A neighbour')`);
+    expect(await get(id)).toMatchObject({ status: "delivered", payment_status: "paid" });
+    expect((await get(id)).delivered_at).not.toBeNull();
+    expect(await sql`select 1 from order_events where order_id = ${id} and kind = 'delivered'`).toHaveLength(1);
+  });
+  it("takes a parcel back, and restocks only when asked", async () => {
+    for (const restock of [true, false]) {
+      await setStock(5);
+      const id = await sent();
+      expect(await stock()).toBe(4);
+      await as(people.support, (tx) => tx`select private.return_order(${id}, ${restock}, 'Refused at the door')`);
+      expect(await stock()).toBe(restock ? 5 : 4);
+      expect(await get(id)).toMatchObject({ status: "cancelled", payment_status: "unpaid" });
+      await expect(as(people.support, (tx) => tx`select private.return_order(${id}, true, 'again')`)).rejects.toThrow("BAD_TRANSITION");
+    }
+  });
+  it("gives parcels only to people who work here", async () => {
+    const id = await order(await bag(), { pay: "cod", staff: true });
+    await expect(as(people.support, (tx) => tx`select private.assign_delivery(${id}, ${people.ben})`)).rejects.toThrow("NOT_STAFF");
+  });
+  it("keeps staff notes from the customer", async () => {
+    const id = await sent(people.courier, people.ann);
+    await as(people.support, (tx) => tx`select private.add_order_note(${id}, 'Call before noon')`);
+    const notes = (who: string) => as(who, (tx) => tx`select 1 from order_events where order_id = ${id} and message = 'Call before noon'`);
+    expect(await notes(people.support)).toHaveLength(1);
+    expect(await notes(people.ann)).toHaveLength(0);
+    await expect(as(people.ann, (tx) => tx`select private.add_order_note(${id}, 'x')`)).rejects.toThrow("FORBIDDEN");
+  });
+  it("lets staff take a cash order while the site does not offer cash", async () => {
+    const [{ value }] = await sql`select value from settings where key = 'checkout'`;
+    await sql`update settings set value = '{"cod_enabled":false}' where key = 'checkout'`;
+    try { expect((await get(await order(await bag(), { pay: "cod", staff: true }))).status).toBe("confirmed"); }
+    finally { await sql`update settings set value = ${sql.json(value)} where key = 'checkout'`; }
   });
 });
 

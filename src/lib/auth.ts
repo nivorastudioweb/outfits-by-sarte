@@ -4,9 +4,9 @@ import { notFound, redirect } from "next/navigation";
 import { asUser, service } from "./db";
 import { currentUser } from "./session";
 
-export type StaffRole = "support" | "manager" | "owner";
+export type StaffRole = "delivery" | "support" | "manager" | "owner";
 export type Viewer = { id: string; email: string; name: string; phone: string; role: StaffRole | null };
-const rank: Record<StaffRole, number> = { support: 1, manager: 2, owner: 3 };
+const rank: Record<StaffRole, number> = { delivery: 0, support: 1, manager: 2, owner: 3 };
 export const allows = (role: StaffRole | null, min: StaffRole) => role !== null && rank[role] >= rank[min];
 
 /** The signed-in person, checked with Neon Auth on every request. */
@@ -31,7 +31,9 @@ export async function requireViewer(next: string): Promise<Viewer> {
 /** For admin pages. Someone without the role gets a 404, so the panel does not advertise itself. */
 export async function requireStaff(min: StaffRole = "support"): Promise<Viewer & { role: StaffRole }> {
   const viewer = await getViewer();
-  if (!viewer) redirect("/login?next=/admin");
+  if (!viewer) redirect(`/login?next=${min === "delivery" ? "/delivery" : "/admin"}`);
+  // A delivery person has one screen of their own.
+  if (viewer.role === "delivery" && min !== "delivery") redirect("/delivery");
   if (!allows(viewer.role, min)) notFound();
   return viewer as Viewer & { role: StaffRole };
 }
