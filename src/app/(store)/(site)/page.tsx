@@ -16,9 +16,14 @@ export const metadata = {
   alternates: { canonical: "/" },
 };
 
+/** The first frame of the craft film. The film plays over it, and not over a photograph chosen in the admin panel. */
+const FILM_STILL = "/images/craft-film-still.jpg";
+
 export default async function HomePage() {
   const { settings: { store, home }, banners, collections, testimonials } = await getContent();
   const hero = banners.find((b) => b.placement === "hero");
+  const heroImage = hero?.image ?? FILM_STILL;
+  const film = heroImage === FILM_STILL;
   const feature = banners.find((b) => b.placement === "feature");
   const promos = banners.filter((b) => b.placement === "promo");
   const looks = banners.filter((b) => b.placement === "lookbook" && b.image).slice(0, 5);
@@ -27,7 +32,7 @@ export default async function HomePage() {
   return (
     <>
       <HeroMotion>
-        <section className="hero" aria-labelledby="hero-title">
+        <section className="hero" data-film={film || undefined} aria-labelledby="hero-title">
           <div className="hero-copy">
             <p className="eyebrow" data-hero-copy>Curated fashion · Srinagar</p>
             <h1 id="hero-title" data-hero-copy><Lines text={hero?.title ?? "Outfits by SARTÉ"} /></h1>
@@ -40,9 +45,8 @@ export default async function HomePage() {
           </div>
           <div className="hero-image" data-hero-visual>
             <div className="hero-media-motion">
-              <Image src={hero?.image ?? "/images/teal-velvet.png"} alt={hero?.image_alt ?? ""} fill priority sizes="100vw" />
-              {/* The film is of the teal look, so it only plays over that photograph. */}
-              {(hero?.image ?? "/images/teal-velvet.png") === "/images/teal-velvet.png" && <HeroMedia />}
+              <Image src={heroImage} alt={hero?.image_alt ?? ""} fill priority sizes={film ? "(max-width: 760px) 200vw, 100vw" : "100vw"} />
+              {film && <HeroMedia />}
             </div>
             <div className="hero-image-caption"><span>THE SARTÉ LOOKBOOK</span><span>01 / 05</span></div>
           </div>

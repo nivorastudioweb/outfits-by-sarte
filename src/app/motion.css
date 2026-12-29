@@ -240,3 +240,30 @@
 @keyframes bob { 0%, 100% { margin-block: 0; } 50% { margin-block: -9px 9px; } }
 @keyframes spin { to { rotate: 1turn; } }
 @keyframes twinkle { 0%, 70%, 100% { scale: 1; } 80% { scale: 1.6; } }
+
+/* The craft film. It has its own camera, so the frame around it holds still, and its shadow stays on the side with the words. */
+.hero[data-film] .hero-image { background: #1b0f13; }
+.hero[data-film] .hero-media-motion { animation: none; scale: 1.04; }
+.hero[data-film] .hero-media-motion > img, .hero[data-film] .hero-video { object-position: 50% 50%; }
+.hero[data-film] .hero-image::after { background: linear-gradient(90deg, rgb(27 15 19 / 0.74) 0%, rgb(27 15 19 / 0.56) 34%, rgb(27 15 19 / 0.1) 62%, transparent 80%), linear-gradient(0deg, rgb(27 15 19 / 0.5), transparent 30%), linear-gradient(180deg, rgb(27 15 19 / 0.42), transparent 18%); transition: opacity 0.9s var(--ease-out); }
+/* While the embroidered name is in view the words give way to it. The buttons stay. */
+@media (min-width: 761px) {
+  /* The words sit low, so the buttons stay clear of the name. */
+  .hero[data-film] .hero-copy { padding-top: 30px; padding-bottom: 66px; }
+  .hero[data-film] .hero-copy > .eyebrow { margin-top: auto; }
+  .hero[data-film] .hero-bottom-note { margin-top: 0; padding-top: 38px; }
+  .hero[data-film] :is(.eyebrow, h1, .hero-description) { transition: opacity 0.9s var(--ease-out); }
+  .hero[data-naming] :is(.eyebrow, h1, .hero-description) { opacity: 0 !important; }
+  .hero[data-naming] .hero-image::after { opacity: 0.45; }
+  .hero[data-film] .hero-actions { position: relative; }
+  .hero[data-film] .hero-actions::before { position: absolute; z-index: -1; inset: -34px -60px; content: ""; background: radial-gradient(closest-side, rgb(27 15 19 / 0.88), rgb(27 15 19 / 0.6) 60%, transparent); opacity: 0; transition: opacity 0.9s var(--ease-out); }
+  .hero[data-naming] .hero-actions::before { opacity: 1; }
+}
+/* On a phone the film stands above the words and melts into the ground they are on. */
+@media (max-width: 760px) {
+  .hero[data-film] .hero-media-motion { inset: 0 0 auto; height: auto; max-height: 64%; aspect-ratio: 8 / 9; scale: none; translate: none !important; }
+  .hero[data-film] .hero-media-motion::after { position: absolute; z-index: 2; inset: 0; content: ""; background: linear-gradient(0deg, #1b0f13 0%, rgb(27 15 19 / 0.72) 14%, transparent 38%), linear-gradient(180deg, rgb(27 15 19 / 0.5), transparent 22%); }
+  .hero[data-film] .hero-media-motion > img { object-position: 60% 50%; }
+  .hero[data-film] .hero-video { display: block; }
+  .hero[data-film] .hero-image::after { background: none; }
+}
