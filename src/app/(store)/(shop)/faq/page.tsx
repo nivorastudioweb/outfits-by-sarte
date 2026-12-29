@@ -3,7 +3,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { getContent } from "@/lib/content";
 import { Markdown } from "@/lib/markdown";
 import { pageMeta } from "@/lib/seo";
-export const metadata = pageMeta({ title: "Questions", description: "Answers to common questions about ordering from and visiting Outfits by SARTÉ.", path: "/faq" });
+export const generateMetadata = () => pageMeta({ title: "Questions", description: "Answers to common questions about ordering from and visiting Outfits by SARTÉ.", path: "/faq" });
 export default async function Faq() {
   const { faqs } = await getContent();
   return <div className="wrap pt-8"><Breadcrumbs trail={[{ name: "Questions", path: "/faq" }]} /><h1 className="mt-6 text-3xl">Questions</h1>

@@ -18,7 +18,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const groups = [
     { label: "Every day", links: [{ url: "/admin", label: "Dashboard" }, { url: "/admin/orders", label: "Orders", count: n.orders }, { url: "/admin/delivery", label: "Delivery", count: n.ready }, { url: "/admin/inbox", label: "Messages", count: n.inbox }, { url: "/admin/reviews", label: "Reviews", count: n.reviews }] },
     { label: "Shop", links: [{ url: "/admin/products", label: "Products" }, { url: "/admin/inventory", label: "Stock" }, ...(manager ? [{ url: "/admin/content/discounts", label: "Discount codes" }] : []), { url: "/admin/customers", label: "Customers" }] },
-    ...(manager ? [{ label: "Website", links: [{ url: "/admin/content", label: "Content" }, { url: "/admin/pages", label: "Policies" }, { url: "/admin/newsletter", label: "Newsletter" }] },
+    ...(manager ? [{ label: "Website", links: [{ url: "/admin/photos", label: "Website photos" }, { url: "/admin/content", label: "Content" }, { url: "/admin/pages", label: "Policies" }, { url: "/admin/newsletter", label: "Newsletter" }] },
       { label: "Business", links: [{ url: "/admin/reports", label: "Reports" }, { url: "/admin/settings", label: "Settings" }, ...(viewer.role === "owner" ? [{ url: "/admin/staff", label: "Staff" }] : []), { url: "/admin/activity", label: "Activity" }] }] : []),
     { label: "", links: [{ url: "/admin/help", label: "How to" }] },
   ];

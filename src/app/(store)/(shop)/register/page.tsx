@@ -4,7 +4,7 @@ import { RegisterForm } from "@/components/forms";
 import { Narrow, PracticeNote } from "@/components/narrow";
 import { getViewer, safeNext } from "@/lib/auth";
 import { pageMeta } from "@/lib/seo";
-export const metadata = pageMeta({ title: "Create an account", description: "Create an Outfits by SARTÉ account to track orders and save pieces.", path: "/register", index: false });
+export const generateMetadata = () => pageMeta({ title: "Create an account", description: "Create an Outfits by SARTÉ account to track orders and save pieces.", path: "/register", index: false });
 export default async function Register({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = safeNext((await searchParams).next);
   if (await getViewer()) redirect(next);

@@ -1,18 +1,22 @@
 import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
+import { sharePhoto } from "@/lib/seo";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
-  title: { default: "Outfits by SARTÉ | Fashion boutique in Rajbagh, Srinagar", template: "%s | Outfits by SARTÉ" },
-  description: "Discover Outfits by SARTÉ, a fashion boutique in Rajbagh, Srinagar. Explore the lookbook and enquire about current pieces directly.",
-  openGraph: {
-    title: "Outfits by SARTÉ — The art of getting dressed",
-    description: "A considered fashion boutique experience in Rajbagh, Srinagar.",
-    type: "website",
-    images: [{ url: "/images/teal-seated.png", alt: "A teal velvet ensemble from Outfits by SARTÉ" }],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+    title: { default: "Outfits by SARTÉ | Fashion boutique in Rajbagh, Srinagar", template: "%s | Outfits by SARTÉ" },
+    description: "Discover Outfits by SARTÉ, a fashion boutique in Rajbagh, Srinagar. Explore the lookbook and enquire about current pieces directly.",
+    openGraph: {
+      title: "Outfits by SARTÉ — The art of getting dressed",
+      description: "A considered fashion boutique experience in Rajbagh, Srinagar.",
+      type: "website",
+      images: [await sharePhoto()],
+    },
+  };
+}
 export const viewport: Viewport = { themeColor: "#f5f1e9" };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

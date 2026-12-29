@@ -9,6 +9,7 @@ import { Band, Stitch } from "@/components/motion";
 import { LookbookGallery } from "@/components/LookbookGallery";
 import { Lines } from "@/components/Lines";
 import { directionsUrl, getContent, oneLine, whatsappUrl } from "@/lib/content";
+import { FILM_STILL, photoFor } from "@/lib/photos";
 
 export const metadata = {
   title: "Fashion, thoughtfully discovered",
@@ -16,14 +17,12 @@ export const metadata = {
   alternates: { canonical: "/" },
 };
 
-/** The first frame of the craft film. The film plays over it, and not over a photograph chosen in the admin panel. */
-const FILM_STILL = "/images/craft-film-still.jpg";
-
 export default async function HomePage() {
-  const { settings: { store, home }, banners, collections, testimonials } = await getContent();
+  const { settings: { store, home, photos }, banners, collections, testimonials } = await getContent();
   const hero = banners.find((b) => b.placement === "hero");
-  const heroImage = hero?.image ?? FILM_STILL;
-  const film = heroImage === FILM_STILL;
+  const heroImage = hero?.image ?? FILM_STILL.url;
+  const film = heroImage === FILM_STILL.url;
+  const intro = photoFor(photos, "home-intro"), detail = photoFor(photos, "home-detail-large"), closer = photoFor(photos, "home-detail-small"), visit = photoFor(photos, "home-visit");
   const feature = banners.find((b) => b.placement === "feature");
   const promos = banners.filter((b) => b.placement === "promo");
   const looks = banners.filter((b) => b.placement === "lookbook" && b.image).slice(0, 5);
@@ -58,7 +57,7 @@ export default async function HomePage() {
       <section className="intro-section section-pad" id="introduction">
         <Reveal className="intro-image-wrap" mode="image">
           <div className="intro-image image-frame">
-            <Image src="/images/teal-seated.png" alt="Teal and midnight blue ensemble with ornate neckline and sleeve trim" fill sizes="(max-width: 760px) 90vw, 42vw" />
+            <Image src={intro.url} alt={intro.alt} fill sizes="(max-width: 760px) 90vw, 42vw" />
           </div>
           <span className="image-side-note">A considered point of view</span>
         </Reveal>
@@ -122,8 +121,8 @@ export default async function HomePage() {
           <p className="body-copy">Explore embroidery, texture and finish in the pieces pictured.</p>
         </Reveal>
         <div className="details-images">
-          <Reveal className="detail-image detail-image-main image-frame" mode="image"><Image src="/images/navy-detail.png" alt="Gold and green embroidery on the neckline and front of a navy outfit" fill sizes="(max-width: 760px) 78vw, 38vw" /></Reveal>
-          <Reveal className="detail-image detail-image-secondary image-frame" delay={0.1} mode="image"><Image src="/images/red-detail.png" alt="Gold embroidery on black trim against vivid red fabric" fill sizes="(max-width: 760px) 48vw, 25vw" /></Reveal>
+          <Reveal className="detail-image detail-image-main image-frame" mode="image"><Image src={detail.url} alt={detail.alt} fill sizes="(max-width: 760px) 78vw, 38vw" /></Reveal>
+          <Reveal className="detail-image detail-image-secondary image-frame" delay={0.1} mode="image"><Image src={closer.url} alt={closer.alt} fill sizes="(max-width: 760px) 48vw, 25vw" /></Reveal>
           <span className="detail-caption">Thread, colour, finish</span>
         </div>
       </section>
@@ -148,7 +147,7 @@ export default async function HomePage() {
       </section>}
 
       <section className="visit-section">
-        <div className="visit-photo image-frame"><Image src="/images/navy-balcony.png" alt="Navy embroidered outfit photographed in the boutique's wood-lined interior" fill sizes="(max-width: 760px) 100vw, 50vw" /></div>
+        <div className="visit-photo image-frame"><Image src={visit.url} alt={visit.alt} fill sizes="(max-width: 760px) 100vw, 50vw" /></div>
         <Reveal className="visit-copy">
           <p className="eyebrow">Find us in Rajbagh</p>
           <h2>Your next favourite<br /><em>find awaits.</em></h2>

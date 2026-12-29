@@ -31,6 +31,7 @@ export function explain(error: unknown): FormState {
     ORDER_NOT_FOUND: "That order no longer exists.", REFUND_TOO_LARGE: "That is more than is left to refund on this payment.",
     NOT_PAID_ONLINE: "This order was not paid online, so there is no payment to refund here. Settle it with the customer directly.",
     NOT_STAFF: "That person no longer works here. Choose someone else.", EMPTY_NOTE: "Write the note first.",
+    PHOTO_GONE: "That photo is no longer on the website. Reload the page to see what is there now.", NO_EARLIER_PHOTO: "There is no earlier photo to put back.",
     LAST_OWNER: "The store needs at least one owner. Make someone else an owner first.",
   };
   const code = (e.message ?? "").split(":")[0];

@@ -2,12 +2,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Activity, ChartColumn, CircleHelp, FileText, House, Images, Mail, MessageSquare, Package, Search, Settings, Shirt, Star, Tag, Truck, UserCog, Users, Warehouse, type LucideIcon } from "lucide-react";
+import { Activity, ChartColumn, CircleHelp, FileText, House, Images, LayoutTemplate, Mail, MessageSquare, Package, Search, Settings, Shirt, Star, Tag, Truck, UserCog, Users, Warehouse, type LucideIcon } from "lucide-react";
 
 export type AdminLink = { url: string; label: string; count?: number };
 const icons: Record<string, LucideIcon> = {
   "/admin": House, "/admin/orders": Package, "/admin/delivery": Truck, "/admin/inbox": MessageSquare, "/admin/reviews": Star, "/admin/products": Shirt, "/admin/inventory": Warehouse,
-  "/admin/content/discounts": Tag, "/admin/customers": Users, "/admin/content": Images, "/admin/pages": FileText, "/admin/newsletter": Mail, "/admin/reports": ChartColumn, "/admin/settings": Settings,
+  "/admin/content/discounts": Tag, "/admin/customers": Users, "/admin/photos": LayoutTemplate, "/admin/content": Images, "/admin/pages": FileText, "/admin/newsletter": Mail, "/admin/reports": ChartColumn, "/admin/settings": Settings,
   "/admin/staff": UserCog, "/admin/activity": Activity, "/admin/help": CircleHelp,
 };
 

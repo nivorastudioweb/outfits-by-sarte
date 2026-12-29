@@ -60,7 +60,7 @@ export function ProductForm({ product, categories, collections, justSaved }: { p
             <Field label="Full description" as="textarea" {...text("description")} hint="Leave a blank line between paragraphs. Start a line with a hyphen for a list." />
             <Field label="Fabric and care" as="textarea" {...text("fabric_care")} />
           </section>
-          <section className={box}><div><h2 className="text-xl">Photographs</h2><p className="hint mt-1">The first is the main one. JPG, PNG, WebP or AVIF, up to 4 MB each.</p></div>
+          <section className={box}><div><h2 className="text-xl">Photographs</h2><p className="hint mt-1">The first is the main one. JPG, PNG, WebP or AVIF.</p></div>
             {p.images.length > 0 && <ul className="grid gap-4">{p.images.map((m, i) => <li key={m.url} className="flex gap-4 border-b border-line pb-4">
               <span className="relative block aspect-[4/5] w-20 flex-none bg-paper"><Image src={m.url} alt="" fill sizes="5rem" className="object-cover" /></span>
               <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-[1fr_9rem]"><Field label="Describe the photograph" name={`alt-${i}`} value={m.alt} maxLength={200} onChange={(e) => image(i, { alt: e.target.value })} /><Field label="Shows colour" as="select" name={`color-${i}`} value={m.color} onChange={(e) => image(i, { color: e.target.value })}><option value="">Any</option>{[...new Set([...p.variants.map((v) => v.color), m.color].filter(Boolean))].map((c) => <option key={c}>{c}</option>)}</Field></div>

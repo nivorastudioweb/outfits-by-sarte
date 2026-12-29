@@ -95,7 +95,7 @@ test("each role sees only what it may use", async ({ browser }) => {
 
 test("every admin page opens for the owner", async ({ browser }) => {
   const owner = await as(browser, "owner");
-  for (const path of ["", "/orders", "/products", "/inventory", "/customers", "/inbox", "/reviews", "/content", "/pages", "/newsletter", "/settings", "/staff", "/activity", "/content/collections", "/content/categories", "/content/banners", "/content/testimonials", "/content/faqs", "/content/navigation", "/content/delivery", "/content/faqs/new", "/pages/returns", "/delivery", "/delivery?view=way", "/delivery?view=done", "/delivery?view=back", "/orders/new", "/search?q=velvet", "/reports", "/reports?days=365", "/help", "/content/discounts", "/content/discounts/new"]) {
+  for (const path of ["", "/orders", "/products", "/inventory", "/customers", "/inbox", "/reviews", "/content", "/pages", "/newsletter", "/settings", "/staff", "/activity", "/content/collections", "/content/categories", "/content/banners", "/content/testimonials", "/content/faqs", "/content/navigation", "/content/delivery", "/content/faqs/new", "/pages/returns", "/delivery", "/delivery?view=way", "/delivery?view=done", "/delivery?view=back", "/orders/new", "/search?q=velvet", "/reports", "/reports?days=365", "/help", "/content/discounts", "/content/discounts/new", "/photos", "/photos?view=collections", "/photos?view=stories", "/photos?view=lookbook", "/photos?view=about", "/photos?view=pieces", "/photos?view=links"]) {
     expect((await owner.goto(`/admin${path}`))?.status(), path).toBe(200);
     await expect(owner.getByRole("heading", { level: 1 }), path).toBeVisible();
   }
@@ -121,6 +121,86 @@ test("content edits reach the site at once", async ({ page, browser }) => {
   await agree(page);
   await page.waitForURL("**/admin/content/faqs");
   await expect(page.locator("main")).not.toContainText(question);
+});
+
+const plain = (width: number, height: number, background: string) => sharp({ create: { width, height, channels: 3, background } }).jpeg().toBuffer();
+
+test("the owner replaces a photo from the blueprint and puts the old one back", async ({ page, browser }) => {
+  await signIn(page, "owner");
+  await page.goto("/admin/photos?view=about");
+  await page.getByRole("button", { name: /Photo 1, Top of the page/ }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Choose a new photo").setInputFiles({ name: "new.jpg", mimeType: "image/jpeg", buffer: await plain(900, 1200, "#3f5b3c") });
+  await expect(sheet.getByText("Will take its place")).toBeVisible();
+  const visitor = await visit(browser), photo = visitor.locator(".about-hero-photo img");
+  await visitor.goto("/about");
+  await expect(photo).toHaveAttribute("src", /navy-balcony/);
+  await sheet.getByLabel(/Describe the photo/).fill("A plain green test photo");
+  await sheet.getByRole("button", { name: "Put it on the website" }).click();
+  await expect(sheet.getByText("Saved. The website shows it now.")).toBeVisible();
+  await visitor.reload();
+  await expect(photo).toHaveAttribute("src", /media%2F/);
+  await expect(photo).toHaveAttribute("alt", "A plain green test photo");
+  // The home page used the same picture, and keeps its own.
+  await visitor.goto("/");
+  await expect(visitor.locator(".visit-photo img")).toHaveAttribute("src", /navy-balcony/);
+  await sheet.getByRole("button", { name: "Put the original back" }).click();
+  await expect(sheet.getByText("Done. It is back on the website.")).toBeVisible();
+  await visitor.goto("/about");
+  await expect(photo).toHaveAttribute("src", /navy-balcony/);
+  await visitor.close();
+});
+
+test("a photo can take the film's place, and the film can come back", async ({ page, browser }) => {
+  await signIn(page, "manager");
+  await page.goto("/admin/photos");
+  await page.getByRole("button", { name: /Photo 1, Top of the page/ }).click();
+  const sheet = page.getByRole("dialog"), visitor = await visit(browser);
+  // Noise does not compress, so this file is over the limit, like one from a phone.
+  const large = await sharp({ create: { width: 3600, height: 2400, channels: 3, background: "#777", noise: { type: "gaussian", mean: 128, sigma: 60 } } }).jpeg({ quality: 95 }).toBuffer();
+  expect(large.length).toBeGreaterThan(4 * 1024 * 1024);
+  await sheet.getByLabel("Choose a new photo").setInputFiles({ name: "phone.jpg", mimeType: "image/jpeg", buffer: large });
+  await expect(sheet.getByText("Will take its place")).toBeVisible({ timeout: 20_000 });
+  await sheet.getByRole("button", { name: "Put it on the website" }).click();
+  await expect(sheet.getByText("Saved. The website shows it now.")).toBeVisible();
+  await visitor.goto("/");
+  await expect(visitor.locator(".hero[data-film]")).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Play the sewing film again" }).click();
+  await expect(sheet.getByText("Done. It is back on the website.")).toBeVisible();
+  await visitor.reload();
+  await expect(visitor.locator(".hero[data-film]")).toHaveCount(1);
+  // The photo that stood in for the film is still one press away, and so is the film.
+  await sheet.getByRole("button", { name: "Put the earlier photo back" }).click();
+  await expect(sheet.getByRole("button", { name: "Play the sewing film again" })).toBeVisible();
+  await visitor.reload();
+  await expect(visitor.locator(".hero[data-film]")).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Play the sewing film again" }).click();
+  await expect(sheet.getByRole("button", { name: "Put the earlier photo back" })).toBeVisible();
+  await visitor.close();
+});
+
+test("a lookbook photo changes on both pages that show it", async ({ page, browser }) => {
+  await signIn(page, "manager");
+  await page.goto("/admin/photos?view=lookbook");
+  await page.getByRole("button", { name: /^Photo 3, / }).click();
+  const sheet = page.getByRole("dialog"), visitor = await visit(browser);
+  await sheet.getByLabel("Choose a new photo").setInputFiles({ name: "new.jpg", mimeType: "image/jpeg", buffer: await plain(900, 1200, "#9a2a24") });
+  await sheet.getByRole("button", { name: "Put it on the website" }).click();
+  await expect(sheet.getByText("Saved. The website shows it now.")).toBeVisible();
+  for (const path of ["/", "/lookbook"]) { await visitor.goto(path); await expect(visitor.locator(".lookbook-tile img").nth(1)).toHaveAttribute("src", /media%2F/); }
+  await sheet.getByRole("button", { name: "Put the earlier photo back" }).click();
+  await expect(sheet.getByText("Done. It is back on the website.")).toBeVisible();
+  await visitor.goto("/lookbook");
+  await expect(visitor.locator(".lookbook-tile img").nth(1)).toHaveAttribute("src", /images%2F/);
+  await visitor.close();
+});
+
+test("support staff cannot reach the website photos", async ({ browser }) => {
+  const page = await as(browser, "support");
+  await expect(page.getByRole("link", { name: "Website photos" })).toHaveCount(0);
+  await page.goto("/admin/photos");
+  await expect(page.getByRole("heading", { name: "Website photos" })).toHaveCount(0);
+  await page.context().close();
 });
 
 test("a message from the help page lands in the inbox", async ({ page, browser }) => {

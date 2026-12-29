@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Reveal } from "@/components/Reveal";
 import { getContent } from "@/lib/content";
+import { photoFor } from "@/lib/photos";
 
 export const metadata = {
   title: "Collections",
@@ -11,7 +12,8 @@ export const metadata = {
 };
 
 export default async function CollectionsPage() {
-  const stories = (await getContent()).collections.filter((c) => c.image);
+  const { collections, settings } = await getContent();
+  const stories = collections.filter((c) => c.image), cover = photoFor(settings.photos, "collections-cover");
   return (
     <div className="inner-page collections-page">
       <section className="page-hero collections-page-hero">
@@ -21,7 +23,7 @@ export default async function CollectionsPage() {
           <p>Visual stories from the boutique, gathered around colour, occasion and detail.</p>
           <span className="page-count">{String(stories.length).padStart(2, "0")} editorial {stories.length === 1 ? "story" : "stories"}</span>
         </div>
-        <div className="page-hero-image image-frame"><Image src="/images/teal-seated.png" alt="Teal velvet outfit with embroidered neckline and a deep blue drape" fill priority sizes="(max-width: 760px) 100vw, 54vw" /></div>
+        <div className="page-hero-image image-frame"><Image src={cover.url} alt={cover.alt} fill priority sizes="(max-width: 760px) 100vw, 54vw" /></div>
       </section>
       <section className="collection-list section-pad">
         <div className="collection-list-intro"><p className="eyebrow">Browse the edit</p><p className="body-copy">Each story is a view into the pieces photographed for SARTÉ. Contact the boutique to confirm what is currently available.</p></div>

@@ -8,7 +8,7 @@ import { env } from "@/lib/env";
 import { pageMeta } from "@/lib/seo";
 import type { Address } from "@/lib/orders";
 
-export const metadata = pageMeta({ title: "Checkout", description: "Complete your order.", path: "/checkout", index: false });
+export const generateMetadata = () => pageMeta({ title: "Checkout", description: "Complete your order.", path: "/checkout", index: false });
 export default async function CheckoutPage() {
   const [viewer, content, bag] = await Promise.all([getViewer(), getContent(), findBagId().then(readBag)]);
   const { settings, shipping } = content;

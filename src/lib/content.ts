@@ -2,6 +2,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { asPublic } from "./db";
 import type { ShippingMethod, TaxSettings } from "./money";
+import type { ChosenPhotos } from "./photos";
 
 export type Settings = {
   store: { name: string; phone: string; whatsapp: string; email: string; address: string; hours: string; gstin: string; currency: string };
@@ -10,6 +11,8 @@ export type Settings = {
   tax: TaxSettings;
   checkout: { cod_enabled: boolean };
   social: { instagram: string; facebook: string; youtube: string; pinterest: string };
+  /** Missing until the owner replaces a photograph. */
+  photos?: ChosenPhotos;
 };
 export type Banner = { id: string; placement: "hero" | "feature" | "promo" | "lookbook"; title: string; body: string; image: string | null; image_alt: string; link_label: string; link_url: string };
 export type Collection = { id: string; slug: string; name: string; note: string; description: string; image: string | null; image_alt: string; secondary_image: string | null; secondary_alt: string; featured: boolean };

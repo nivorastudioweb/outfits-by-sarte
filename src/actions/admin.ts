@@ -9,6 +9,7 @@ import { staffAction } from "@/lib/auth";
 import { contentTypes, type ContentField } from "@/lib/content-types";
 import { asUser, dbCode, service } from "@/lib/db";
 import { sendOrderEmail } from "@/lib/email";
+import { FILM_STILL, photoColumns, readTarget, type Photo } from "@/lib/photos";
 import { statusLabel } from "@/lib/format";
 import { formatPaise, orderTotals, parseRupees } from "@/lib/money";
 import { createProviderRefund } from "@/lib/razorpay";
@@ -429,6 +430,45 @@ export async function deleteContent(_: FormState, form: FormData): Promise<FormS
   } catch (error) { return explain(error); }
   published();
   redirect(`/admin/content/${get(form, "type")}`);
+}
+
+/** Replaces one photograph on the website, or puts back the one before it. */
+export async function savePhoto(_: FormState, form: FormData): Promise<FormState> {
+  const key = get(form, "photo"), target = readTarget(key), back = get(form, "back") === "1";
+  const next: Photo = { url: get(form, "url"), alt: get(form, "alt").replace(/\s+/g, " ") };
+  if (!target) return { message: "Unknown photo." };
+  if (!back && !next.url) return { message: "Choose a photo first." };
+  if (!back && !isOwnImage(next.url)) return { message: "Upload the photo here instead of linking to it." };
+  if (next.alt.length > 200) return { errors: { alt: "Keep the description under 200 characters." } };
+  try {
+    const viewer = await staffAction("manager");
+    await asUser(viewer.id, async (tx) => {
+      // The photos live in one setting, so each change is merged in and two people cannot undo each other's work.
+      const merge = (setting: string, value: Photo) => tx`insert into public.settings (key, value) values (${setting}, ${tx.json({ [key]: value })}) on conflict (key) do update set value = settings.value || excluded.value`;
+      if ("fixed" in target) {
+        if (back) await tx`update public.settings set value = value - ${key}::text where key = 'photos'`;
+        else await merge("photos", next);
+        await audit(tx, viewer, back ? "restore" : "replace", "photo", key, { photo: key });
+        return;
+      }
+      // The table and column names come from our own list, never from the form.
+      const c = photoColumns[target.kind], url = tx(c.url);
+      const [row] = await tx`select ${url} as url, ${c.alt ? tx(c.alt) : tx`''`} as alt, ${target.kind === "banner" ? tx`placement` : tx`''`} as placement from public.${tx(c.table)} where id = ${target.id} for update`;
+      if (!row) throw new Error("PHOTO_GONE");
+      let photo = next;
+      if (back) {
+        // Over a photo at the top of the home page, going back means the film. Over the film, it means the photo before it.
+        const [old] = row.placement === "hero" && row.url !== FILM_STILL.url ? [FILM_STILL] : await tx`select value -> ${key}::text ->> 'url' as url, value -> ${key}::text ->> 'alt' as alt from public.settings where key = 'photos_before'`;
+        if (!old?.url) throw new Error("NO_EARLIER_PHOTO");
+        photo = { url: old.url, alt: old.alt ?? "" };
+      }
+      await tx`update public.${tx(c.table)} set ${tx(c.alt ? { [c.url]: photo.url, [c.alt]: photo.alt } : { [c.url]: photo.url })} where id = ${target.id}`;
+      if (row.url && row.url !== photo.url) await merge("photos_before", { url: row.url, alt: row.alt ?? "" });
+      await audit(tx, viewer, back ? "restore" : "replace", "photo", target.id, { photo: target.kind });
+    });
+  } catch (error) { return explain(error); }
+  published();
+  return { ok: true, message: back ? "Done. It is back on the website." : "Saved. The website shows it now." };
 }
 
 export async function savePage(_: FormState, form: FormData): Promise<FormState> {
