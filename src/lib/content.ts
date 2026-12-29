@@ -11,6 +11,7 @@ export type Settings = {
   tax: TaxSettings;
   checkout: { cod_enabled: boolean };
   social: { instagram: string; facebook: string; youtube: string; pinterest: string };
+  seo?: { google: string; bing: string };
   /** Missing until the owner replaces a photograph. */
   photos?: ChosenPhotos;
 };

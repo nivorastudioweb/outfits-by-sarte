@@ -4,12 +4,10 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Reveal } from "@/components/Reveal";
 import { getContent } from "@/lib/content";
 import { photoFor } from "@/lib/photos";
+import { JsonLd } from "@/components/json-ld";
+import { itemList, pageData, pageMeta } from "@/lib/seo";
 
-export const metadata = {
-  title: "Collections",
-  description: "Browse editorial fashion stories photographed for Outfits by SARTÉ in Srinagar. Enquire directly for current availability.",
-  alternates: { canonical: "/collections" },
-};
+export const generateMetadata = () => pageMeta({ title: "Collections: velvet, embroidered and occasion wear", description: "Browse the collections of Outfits by SARTÉ in Srinagar: velvet in jewel tones, ceremonial dressing and fine embroidery. Ask us what is available.", path: "/collections" });
 
 export default async function CollectionsPage() {
   const { collections, settings } = await getContent();
@@ -39,6 +37,7 @@ export default async function CollectionsPage() {
         ))}
       </section>
       <section className="collection-enquire"><p>Looking for something specific?</p><Link className="text-link link-underlined" href="/contact">Ask the boutique about current pieces <ArrowUpRight size={15} aria-hidden="true" /></Link></section>
+      <JsonLd data={pageData("CollectionPage", "Collections", "/collections", { mainEntity: itemList(collections.map((c) => ({ name: c.name, path: `/collections/${c.slug}` }))) })} />
     </div>
   );
 }

@@ -5,12 +5,10 @@ import { ActionLink } from "@/components/ActionLink";
 import { Reveal } from "@/components/Reveal";
 import { getContent } from "@/lib/content";
 import { photoFor } from "@/lib/photos";
+import { JsonLd } from "@/components/json-ld";
+import { pageData, pageMeta } from "@/lib/seo";
 
-export const metadata = {
-  title: "About SARTÉ",
-  description: "Meet Outfits by SARTÉ, a fashion boutique in Rajbagh, Srinagar, and explore its thoughtful approach to discovering distinctive ensembles.",
-  alternates: { canonical: "/about" },
-};
+export const generateMetadata = () => pageMeta({ title: "About our boutique in Srinagar", description: "Meet Outfits by SARTÉ, a fashion boutique in Rajbagh, Srinagar, and explore its thoughtful approach to discovering distinctive ensembles.", path: "/about" });
 
 export default async function AboutPage() {
   const { photos } = (await getContent()).settings;
@@ -28,6 +26,7 @@ export default async function AboutPage() {
       </section>
       <section className="about-image-story"><div className="about-story-image image-frame"><Image src={wide.url} alt={wide.alt} fill sizes="100vw" /></div><div className="about-story-overlay"><span className="eyebrow light">Made to be seen up close</span><p>Texture, colour<br />and a sense<br />of occasion.</p></div></section>
       <section className="about-visit section-pad"><div><p className="eyebrow">Come by</p><h2>Discover SARTÉ<br /><em>in person.</em></h2></div><div><p className="body-copy">Find the boutique near Cafe Morals in Rajbagh. Call ahead if you are looking for something specific.</p><ActionLink href="/contact" variant="sculpted">Visit the boutique</ActionLink></div></section>
+      <JsonLd data={pageData("AboutPage", "About Outfits by SARTÉ", "/about")} />
     </div>
   );
 }

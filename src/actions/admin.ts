@@ -475,6 +475,7 @@ export async function savePage(_: FormState, form: FormData): Promise<FormState>
   const slug = get(form, "slug"), title = get(form, "title"), body = get(form, "body").replace(/\r\n/g, "\n"), live = get(form, "published") === "on";
   if (!title || title.length > 120) return { errors: { title: "Give the page a title of up to 120 characters." } };
   if (body.length > 40000) return { errors: { body: "This page is too long." } };
+  if (live && /\[CONFIRM\b/i.test(body)) return { errors: { body: "Some answers are still missing. Replace every [CONFIRM: …] with your own words, brackets included, or switch Published off to keep a draft." } };
   if (live && !body) return { errors: { body: "Write the page before publishing it." } };
   try {
     const viewer = await staffAction("manager");
@@ -492,6 +493,8 @@ export async function savePage(_: FormState, form: FormData): Promise<FormState>
 
 const line = (max: number) => z.string().trim().max(max).transform((v) => v.replace(/\r\n/g, "\n"));
 const https = z.union([z.literal(""), z.string().trim().regex(/^https:\/\/\S+$/, "Links must start with https://").max(300)]);
+/** Google and Bing show a whole meta tag. Take the code out of it, whichever way it was pasted. */
+const siteCode = z.string().trim().transform((v) => v.match(/content=["']([^"']*)["']/)?.[1] ?? v).pipe(z.string().regex(/^[\w-]{0,100}$/, "Paste the code or the whole tag, exactly as it was shown."));
 const on = z.preprocess((v) => v === "on", z.boolean());
 const sections = {
   store: z.object({
@@ -504,6 +507,7 @@ const sections = {
   announcement: z.object({ text: line(120), link: z.string().trim().refine((v) => !v || isLink(v), "The link must start with / or https://"), active: on }),
   tax: z.object({ rate: z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/, "Enter the rate as a percentage, for example 5 or 12."), inclusive: on }).transform((v) => ({ rate_bps: Math.round(Number(v.rate) * 100), inclusive: v.inclusive })),
   checkout: z.object({ cod_enabled: on }),
+  seo: z.object({ google: siteCode, bing: siteCode }),
   social: z.object({ instagram: https, facebook: https, youtube: https, pinterest: https }),
 };
 

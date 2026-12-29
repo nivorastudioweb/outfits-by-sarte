@@ -78,3 +78,10 @@ Verify your domain in Resend, then set `RESEND_API_KEY` and `EMAIL_FROM`, for ex
 - Check in Neon how far back you can restore on your plan, and upgrade before taking real orders if that is too short. The free plan also has monthly limits on use.
 - The Dashboard shows orders that need a person, such as a payment that arrived after a piece sold out.
 - If Razorpay does not answer during a refund, the panel says so. Check the Razorpay dashboard before trying again.
+
+## Policies and search engines
+
+- **Policies.** Privacy and terms describe how the store works and are published. Delivery, returns and the size guide wait as drafts under Policies in the panel. Every `[CONFIRM: …]` is an answer only the owner can give, and the panel refuses to publish a page that still has one. Have a lawyer read them before launch.
+- **Google Search Console and Bing Webmaster Tools.** Add the site there, choose the HTML tag, and paste it under Settings, "Google and Bing". Then submit `/sitemap.xml`. Do this after the final domain is connected.
+- **Google Merchant Center.** Give it `/feeds/google.xml` as the product list. A piece joins once it is published and has a real photograph in place of its placeholder.
+- Empty lists, filtered lists and placeholder pictures are kept out of search results until there is something to show.

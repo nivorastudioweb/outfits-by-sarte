@@ -10,12 +10,10 @@ import { LookbookGallery } from "@/components/LookbookGallery";
 import { Lines } from "@/components/Lines";
 import { directionsUrl, getContent, oneLine, whatsappUrl } from "@/lib/content";
 import { FILM_STILL, photoFor } from "@/lib/photos";
+import { JsonLd } from "@/components/json-ld";
+import { absolute, pageMeta } from "@/lib/seo";
 
-export const metadata = {
-  title: "Fashion, thoughtfully discovered",
-  description: "Explore the editorial lookbook of Outfits by SARTÉ, a fashion boutique in Rajbagh, Srinagar. Contact the boutique about current pieces.",
-  alternates: { canonical: "/" },
-};
+export const generateMetadata = () => pageMeta({ title: "Outfits by SARTÉ | Kurtas, shawls and occasion wear in Srinagar", description: "Outfits by SARTÉ is a fashion boutique in Rajbagh, Srinagar. Discover velvet kurtas, embroidered shawls and occasion wear, and visit or message us.", path: "/" });
 
 export default async function HomePage() {
   const { settings: { store, home, photos }, banners, collections, testimonials } = await getContent();
@@ -163,6 +161,7 @@ export default async function HomePage() {
       </section>
 
       <section className="closing-line"><span>OUTFITS BY SARTÉ</span><span className="closing-serif">The art of getting dressed.</span><Link href="/contact">Come say hello <ArrowUpRight size={15} aria-hidden="true" /></Link></section>
+      {film && <JsonLd data={{ "@context": "https://schema.org", "@type": "VideoObject", name: "The craft behind Outfits by SARTÉ", description: "A craftsman sews burgundy cloth at a hand-turned machine, in a room of carved wood and embroidered shawls.", thumbnailUrl: absolute(FILM_STILL.url), uploadDate: "2026-12-29T00:00:00+05:30", contentUrl: absolute("/videos/craft-film.mp4") }} />}
     </>
   );
 }

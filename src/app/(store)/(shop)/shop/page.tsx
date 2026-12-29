@@ -1,10 +1,11 @@
 import { Listing, type Query } from "@/components/listing";
-import { pageMeta } from "@/lib/seo";
+import { getContent } from "@/lib/content";
+import { listMeta } from "@/lib/seo";
 type Props = { searchParams: Promise<Query> };
 export async function generateMetadata({ searchParams }: Props) {
   const query = await searchParams;
   // Filtered views all point back here, so search engines see one shop page.
-  return pageMeta({ title: query.q ? `Search: ${query.q}` : "Shop all pieces", description: "Every piece available from Outfits by SARTÉ: velvet, embroidered and occasion wear, with delivery and boutique pickup.", path: "/shop", index: !Object.keys(query).some((k) => k !== "page") });
+  return listMeta({ title: query.q ? `Search: ${query.q}` : "Shop kurtas, shawls and occasion wear", description: "Every piece available online from Outfits by SARTÉ in Srinagar: velvet, embroidered and occasion wear.", path: "/shop", query, filled: (await getContent()).open });
 }
 export default async function Shop({ searchParams }: Props) {
   const query = await searchParams;

@@ -3,12 +3,9 @@ import { Reveal } from "@/components/Reveal";
 import { LookbookGallery } from "@/components/LookbookGallery";
 import { getContent } from "@/lib/content";
 import { photoFor, type Photo } from "@/lib/photos";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata = {
-  title: "Lookbook",
-  description: "Browse the Outfits by SARTÉ lookbook: fashion photography, embroidered details and two boutique films from Srinagar.",
-  alternates: { canonical: "/lookbook" },
-};
+export const generateMetadata = () => pageMeta({ title: "Lookbook: velvet, embroidery and occasion wear", description: "Browse the Outfits by SARTÉ lookbook: velvet, embroidered details, ceremonial dressing and two boutique films from Srinagar.", path: "/lookbook" });
 
 /** A video cannot use the image component, so its cover asks the same service for a sensible size. */
 const poster = (photo: Photo) => getImageProps({ src: photo.url, alt: "", width: 828, height: 1035 }).props.src;

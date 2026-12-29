@@ -2,12 +2,9 @@ import Link from "next/link";
 import { ArrowUpRight, Star } from "lucide-react";
 import { Reveal } from "@/components/Reveal";
 import { getContent } from "@/lib/content";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata = {
-  title: "Customer review",
-  description: "Read the verified customer feedback supplied for Outfits by SARTÉ, a fashion boutique in Rajbagh, Srinagar.",
-  alternates: { canonical: "/reviews" },
-};
+export const generateMetadata = () => pageMeta({ title: "Customer reviews", description: "Read what customers say about Outfits by SARTÉ, a fashion boutique in Rajbagh, Srinagar.", path: "/reviews" });
 
 export default async function ReviewsPage() {
   const { testimonials } = await getContent();

@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
 import { Listing, type Query } from "@/components/listing";
 import { getContent } from "@/lib/content";
-import { pageMeta } from "@/lib/seo";
+import { listMeta } from "@/lib/seo";
 type Props = { params: Promise<{ category: string }>; searchParams: Promise<Query> };
 const find = async (slug: string) => (await getContent()).categories.find((c) => c.slug === slug) ?? notFound();
 export async function generateMetadata({ params, searchParams }: Props) {
   const c = await find((await params).category);
-  return pageMeta({ title: c.name, description: c.description || `${c.name} pieces from Outfits by SARTÉ, Srinagar.`, path: `/shop/${c.slug}`, image: c.image, index: c.products > 0 && !Object.keys(await searchParams).some((k) => k !== "page") });
+  return listMeta({ title: `${c.name} pieces`, description: `${c.description ? `${c.description} ` : ""}Shop ${c.name.toLowerCase()} pieces from Outfits by SARTÉ, a boutique in Srinagar.`, path: `/shop/${c.slug}`, image: c.image, query: await searchParams, filled: c.products > 0 });
 }
 export default async function CategoryPage({ params, searchParams }: Props) {
   const c = await find((await params).category);

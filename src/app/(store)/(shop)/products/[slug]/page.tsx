@@ -11,11 +11,10 @@ import { env } from "@/lib/env";
 import { formatDay } from "@/lib/format";
 import { Markdown } from "@/lib/markdown";
 import { formatPaise } from "@/lib/money";
-import { pageMeta } from "@/lib/seo";
+import { absolute, pageMeta, realPhotos } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 const load = cache(async (slug: string) => (await getProduct(slug)) ?? notFound());
-const absolute = (url: string) => (url.startsWith("/") ? env.siteUrl + url : url);
 
 export async function generateMetadata({ params }: Props) {
   const p = await load((await params).slug);
@@ -27,6 +26,7 @@ export default async function ProductPage({ params }: Props) {
   const [related, { settings, shipping, pages }] = await Promise.all([relatedProducts(p), getContent()]);
   const inStock = p.variants.some((v) => v.stock > 0);
   const has = (slug: string) => pages.some((x) => x.slug === slug);
+  const photos = realPhotos(p.images.map((x) => x.url));
   return (
     <div className="wrap pt-6">
       <div className="mb-6"><Breadcrumbs trail={[{ name: "Shop", path: "/shop" }, ...(p.category ? [{ name: p.category.name, path: `/shop/${p.category.slug}` }] : []), { name: p.name, path: `/products/${p.slug}` }]} /></div>
@@ -46,12 +46,15 @@ export default async function ProductPage({ params }: Props) {
           <ul className="mt-8 grid gap-x-14 gap-y-10 md:grid-cols-2">{p.reviews.map((r) => <li key={r.id}><Stars value={r.rating} /><p className="mt-2 whitespace-pre-line">{r.body}</p><p className="mt-2 text-sm text-muted">{r.author_name}, {formatDay(r.created_at)}</p></li>)}</ul></>}
       </section>
       {related.length > 0 && <section className="mt-24"><h2 className="mb-8 text-3xl">You may also like</h2><ProductGrid products={related} /></section>}
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "Product", name: p.name, description: p.summary || p.description || p.name, image: p.images.map((i) => absolute(i.url)), sku: p.variants[0]?.sku, brand: { "@type": "Brand", name: "SARTÉ" }, category: p.category?.name,
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "Product", name: p.name, description: p.summary || p.description || p.name, url: absolute(`/products/${p.slug}`), image: photos.length ? photos : undefined, color: list(p.variants.map((v) => v.color)), size: list(p.variants.map((v) => v.size)), sku: p.variants[0]?.sku, brand: { "@type": "Brand", name: "SARTÉ" }, category: p.category?.name,
+        review: p.reviews.length ? p.reviews.slice(0, 5).map((r) => ({ "@type": "Review", author: { "@type": "Person", name: r.author_name }, datePublished: new Date(r.created_at).toISOString().slice(0, 10), reviewBody: r.body, reviewRating: { "@type": "Rating", ratingValue: r.rating } })) : undefined,
         aggregateRating: p.rating.count ? { "@type": "AggregateRating", ratingValue: p.rating.average, reviewCount: p.rating.count } : undefined,
-        offers: { "@type": "Offer", url: `${env.siteUrl}/products/${p.slug}`, priceCurrency: "INR", price: ((p.sale ?? p.price) / 100).toFixed(2), availability: `https://schema.org/${inStock ? "InStock" : "OutOfStock"}`, itemCondition: "https://schema.org/NewCondition", seller: { "@id": `${env.siteUrl}/#store` } } }} />
+        offers: { "@type": "Offer", url: `${env.siteUrl}/products/${p.slug}`, priceCurrency: "INR", price: ((p.sale ?? p.price) / 100).toFixed(2),
+          priceSpecification: p.sale ? { "@type": "UnitPriceSpecification", priceType: "https://schema.org/StrikethroughPrice", price: (p.price / 100).toFixed(2), priceCurrency: "INR" } : undefined, availability: `https://schema.org/${inStock ? "InStock" : "OutOfStock"}`, itemCondition: "https://schema.org/NewCondition", seller: { "@id": `${env.siteUrl}/#store` } } }} />
     </div>
   );
 }
+const list = (values: string[]) => { const all = [...new Set(values.filter(Boolean))]; return all.length ? all.join(", ") : undefined; };
 function Fold({ title, open, children }: { title: string; open?: boolean; children: React.ReactNode }) {
   return <details open={open} className="group border-b border-line"><summary className="flex min-h-14 list-none items-center justify-between font-display text-lg [&::-webkit-details-marker]:hidden">{title}<span aria-hidden className="text-xl transition-transform group-open:rotate-45">+</span></summary><div className="prose pb-6 text-sm">{children}</div></details>;
 }

@@ -1,12 +1,10 @@
 import Link from "next/link";
 import { ArrowUpRight, MapPin, Phone, MessageCircle, Clock3 } from "lucide-react";
 import { directionsUrl, getContent, oneLine, whatsappUrl } from "@/lib/content";
+import { JsonLd } from "@/components/json-ld";
+import { pageData, pageMeta } from "@/lib/seo";
 
-export const metadata = {
-  title: "Visit and contact",
-  description: "Find Outfits by SARTÉ in Rajbagh, Srinagar. Get directions, call the boutique or enquire on WhatsApp.",
-  alternates: { canonical: "/contact" },
-};
+export const generateMetadata = () => pageMeta({ title: "Visit our boutique in Rajbagh, Srinagar", description: "Find Outfits by SARTÉ on Post Office Lane, near Cafe Morals, Rajbagh, Srinagar. Get directions, call the boutique or ask a question on WhatsApp.", path: "/contact" });
 
 export default async function ContactPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
   const [query, { settings: { store } }] = await Promise.all([searchParams, getContent()]);
@@ -27,6 +25,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
         <div className="map-panel"><iframe title="Map showing the area around Outfits by SARTÉ in Rajbagh, Srinagar" src={`https://www.google.com/maps?q=${encodeURIComponent(`OUTFITS BY SARTÉ, ${oneLine(store.address)}, India`)}&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen /><div className="map-caption"><span>OUTFITS BY SARTÉ · RAJBAGH</span><Link href={directionsUrl(store.address)} target="_blank" rel="noreferrer" aria-label="Open directions to Outfits by SARTÉ in Google Maps"><ArrowUpRight size={16} /></Link></div></div>
       </section>
       <section className="contact-bottom-note"><span>In Srinagar?</span><p>Drop by Post Office Lane, near Cafe Morals, Ikhrajpora, Rajbagh.</p></section>
+      <JsonLd data={pageData("ContactPage", "Visit and contact Outfits by SARTÉ", "/contact")} />
     </div>
   );
 }

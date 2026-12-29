@@ -3,9 +3,11 @@ import { FilterBar } from "./filters";
 import { ProductGrid } from "./product";
 import { NewsletterForm } from "./forms";
 import { Heading } from "./narrow";
+import { JsonLd } from "./json-ld";
 import { Breadcrumbs } from "./breadcrumbs";
 import { getFacets, listProducts, PER_PAGE, type Filters } from "@/lib/catalog";
 import { getContent, whatsappUrl } from "@/lib/content";
+import { itemList, pageData } from "@/lib/seo";
 
 export type Query = Record<string, string | string[] | undefined>;
 const many = (v: string | string[] | undefined) => (v === undefined ? [] : Array.isArray(v) ? v : [v]).slice(0, 20);
@@ -30,6 +32,7 @@ export async function Listing({ title, intro, path, query, base = {}, trail = []
       <div className="wrap pt-8 pb-10"><Breadcrumbs trail={[...trail, { name: title, path }]} /><div className="mt-10"><Heading eyebrow="Shop SARTÉ" title={title} /></div>{intro && <p className="mt-4 max-w-2xl text-lg">{intro}</p>}</div>
       {(items.length > 0 || filtered) && <FilterBar facets={facets} total={total} />}
       <div className="wrap pt-10">
+        {items.length > 0 && !filtered && <JsonLd data={pageData("CollectionPage", title, link(page), { mainEntity: itemList(items.map((p) => ({ name: p.name, path: `/products/${p.slug}` })), (page - 1) * PER_PAGE) })} />}
         {items.length > 0 ? <ProductGrid products={items} priority={4} /> : (
           <div className="max-w-xl py-10"><p className="text-lg">{filtered ? "No pieces match. Remove a filter or try another word." : empty ?? "New pieces are being photographed and will appear here."}</p>
             <div className="mt-7 flex flex-wrap gap-3">{filtered ? <Link href={path} className="btn">Clear and start again</Link> : <><Link href="/collections" className="btn">See the collections</Link><a href={whatsappUrl(settings.store.whatsapp, "Hello, which pieces are available at Outfits by SARTÉ at the moment?")} target="_blank" rel="noreferrer" className="btn btn-line">Ask what is available</a></>}</div></div>
