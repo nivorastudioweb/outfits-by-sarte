@@ -54,23 +54,42 @@
 }
 
 @layer components {
-  /* Additions to the chrome. They only render once the shop has something to sell. */
+  /* Additions to the chrome. They are on every page. */
   .site-notice { position: fixed; inset: 0 0 auto; z-index: 51; display: grid; height: 34px; place-items: center; margin: 0; padding: 0 16px; overflow: hidden; color: var(--color-white); background: var(--color-wine); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
   .site-notice a { text-decoration: underline; text-underline-offset: 3px; }
   .site-notice ~ .site-header { top: 34px; }
   .site-notice ~ main { padding-top: 34px; }
   /* The icons share the right column with the links, so the logo stays in the exact centre. */
   .shop-tools { grid-area: 1 / 3; justify-self: end; }
-  .site-header.has-shop .nav-right { grid-area: 1 / 3; padding-right: calc(110px + clamp(8px, 1.4vw, 22px)); }
+  .site-header.has-shop .nav-right { grid-area: 1 / 3; padding-right: calc(150px + clamp(8px, 1.4vw, 22px)); }
   .site-header.has-shop .desktop-nav { gap: clamp(14px, 2.1vw, 36px); }
   .shop-tools { display: flex; margin: 0 -10px 0 0; }
   .shop-tool { position: relative; display: grid; width: 40px; height: 44px; place-items: center; padding: 0; border: 0; color: var(--color-wine); background: transparent; cursor: pointer; }
   .shop-tool-count { position: absolute; top: 5px; right: 1px; display: grid; min-width: 16px; height: 16px; place-items: center; padding: 0 4px; border-radius: 8px; color: var(--color-white); background: var(--color-wine); font-size: 10px; font-weight: 600; line-height: 1; }
   .site-header.is-home:not(.is-scrolled) .shop-tool { color: var(--color-white); }
   .site-header.is-home:not(.is-scrolled) .shop-tool-count { color: var(--color-wine); background: var(--color-white); }
-  @media (max-width: 1000px) { .site-header.has-shop .header-enquire { display: none; } }
+  @media (max-width: 1100px) { .site-header.has-shop .header-enquire { display: none; } }
+  @media (max-width: 1439px) { .site-header.has-shop .header-register { display: none; } }
+  @media (max-width: 900px) { .site-header.has-shop .nav-right { display: none; } }
+
+  /* A button for every page: in the menu, and above the footer. */
+  .page-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .page-btn { position: relative; display: flex; height: 100%; min-height: 54px; align-items: center; gap: 12px; padding: 8px 14px; border: 1px solid rgb(69 29 43 / 0.28); color: var(--color-wine); font-size: 14px; line-height: 1.25; }
+  .page-btn > svg { flex: none; }
+  .page-btn-arrow { margin-left: auto; }
+  .page-btn-count { display: grid; min-width: 20px; height: 20px; place-items: center; padding: 0 5px; border-radius: 10px; color: var(--color-white); background: var(--color-wine); font-size: 11px; font-weight: 600; }
+  .page-btn:hover, .page-btn[aria-current] { color: var(--color-white); border-color: var(--color-wine); background-color: var(--color-wine); }
+  .page-btn:hover .page-btn-count, .page-btn[aria-current] .page-btn-count { color: var(--color-wine); background: var(--color-white); }
+  .menu-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 12px 24px; border-bottom: 1px solid var(--color-line); }
+  .menu-sheet { width: min(38rem, 100vw); }
+  .menu-body { display: grid; min-height: 0; flex: 1; align-content: start; gap: 30px; overflow-y: auto; padding: 24px 24px 40px; }
+  .menu-body h2 { margin-bottom: 12px; font-family: var(--font-display); font-size: 22px; line-height: 1.2; }
+  .page-strip { padding: 64px 5.5vw 72px; }
+  .page-strip h2 { margin-bottom: 24px; color: var(--color-wine); font-size: 34px; line-height: 1.1; }
+  @media (min-width: 761px) { .page-strip .page-btns { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; } }
+  @media (max-width: 400px) { .page-btn { gap: 9px; padding: 8px 10px; font-size: 13px; } .page-btn-arrow { display: none; } .menu-body { padding-inline: 16px; } }
   @media (max-width: 760px) {
-    .shop-tools { position: absolute; inset: 0 8px 0 8px; margin: 0; align-items: center; pointer-events: none; }
+    .shop-tools { position: absolute; inset: 0 8px 0 8px; justify-self: stretch; margin: 0; align-items: center; pointer-events: none; }
     .shop-tool { width: 44px; pointer-events: auto; }
     .shop-tool-account { margin-right: auto; }
     .site-header.is-home:not(.is-scrolled) .shop-tool { color: var(--color-white); }

@@ -8,7 +8,9 @@ Built with Next.js, React, TypeScript, GSAP, Neon (database, sign-in and photogr
 
 ## How the shop appears
 
-Until the first piece is published in the admin panel, the site looks exactly as it did before. After that, these appear: a Shop link, search, account and bag icons in the header, a Shop button in the phone menu, shop links in the footer, and a "Pieces in this edit" row on collection pages that have pieces.
+The shop, search, account and bag buttons are always in the header, beside a menu with a button for every page. The main ones are repeated above the footer. Until the first piece is published in the admin panel, the shop page is empty. Collection pages gain a "Pieces in this edit" row once they have pieces.
+
+Staff use **Menu > Staff sign in**. It opens the admin panel, or a delivery person's own parcels. Once signed in, their menu shows those panels. Customers never see them.
 
 ## Run it on your computer
 
@@ -24,6 +26,7 @@ npm run dev              # then open http://localhost:3000
 **Offline, with made-up data.** Nothing here can reach the live store. A small stand-in for Neon is included for this.
 
 ```bash
+npm install              # the first time only
 npm run practice         # everything at once, then open http://localhost:3000
 ```
 

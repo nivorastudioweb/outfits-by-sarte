@@ -125,6 +125,28 @@
   .btn svg { transition: transform 0.3s var(--ease-out); }
   .btn:hover svg { transform: translateY(-2px); }
 
+  /* A button for every page: the colour is drawn across, the icon lifts and the arrow leaves and returns. */
+  .page-btn { background-image: linear-gradient(var(--color-wine), var(--color-wine)); background-repeat: no-repeat; background-size: 0 100%; transition: background-size 0.75s var(--ease-out), color 0.45s, border-color 0.45s, transform 0.16s; }
+  .page-btn:hover { background-color: transparent; background-size: 100% 100%; }
+  .page-btn:active { transform: scale(0.97); }
+  .page-btn-icon { transition: transform 0.6s var(--ease-out); }
+  .page-btn:hover .page-btn-icon { transform: translateY(-3px) scale(1.14) rotate(-6deg); }
+  .page-btn:hover .page-btn-arrow { animation: pass 0.75s var(--ease-out); }
+  .page-btn-count { animation: pop 0.45s var(--ease-out); }
+  .menu-sheet[open] .page-btns li { animation: page-in 0.8s var(--ease-out) both; animation-delay: calc(0.12s + var(--n) * 0.035s); }
+  .menu-sheet[open] h2 { animation: page-in 0.9s var(--ease-out) both; }
+  @supports (animation-timeline: view()) {
+    .page-strip li { animation: page-in linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  }
+  @keyframes pass { 0% { transform: none; opacity: 1; } 45% { transform: translateX(14px); opacity: 0; } 46% { transform: translateX(-14px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  @keyframes page-in { from { opacity: 0; transform: translateY(26px); } }
+
+  /* The header icons say what they are. */
+  @media (hover: hover) and (min-width: 761px) {
+    .shop-tool::after { position: absolute; bottom: -7px; left: 50%; padding: 2px 6px; color: var(--color-white); background: var(--color-wine); content: attr(data-label); font-size: 10px; line-height: 1.4; white-space: nowrap; opacity: 0; transform: translate(-50%, 7px); transition: opacity 0.3s, transform 0.45s var(--ease-out); pointer-events: none; }
+    .shop-tool:hover::after, .shop-tool:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+  }
+
   /* While something is being saved, a thread runs along the foot of the button. */
   [data-busy] { position: relative; overflow: hidden; }
   [data-busy]::after { position: absolute; right: -20px; bottom: 0; left: 0; height: 2px; content: ""; background: repeating-linear-gradient(90deg, var(--color-wine) 0 12px, transparent 12px 20px); animation: sew 0.45s linear infinite; }

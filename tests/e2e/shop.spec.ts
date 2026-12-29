@@ -13,6 +13,45 @@ test("the original pages keep their words and gain the shop links", async ({ pag
   expect((await page.goto("/nothing-here"))?.status()).toBe(404);
 });
 
+test("the menu has a working button for every page", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  for (const name of ["All pieces", "New in", "Collections", "Bag", "Sign in", "Register", "Wishlist", "Track an order", "Visit and contact"]) await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
+  const links = await menu.getByRole("link").evaluateAll((all) => all.map((a) => a.getAttribute("href")!));
+  expect(links.length).toBeGreaterThan(17);
+  for (const link of links) expect((await page.request.get(link)).status(), link).toBe(200);
+  await menu.getByRole("link", { name: "Register", exact: true }).click();
+  await page.waitForURL("**/register");
+  await expect(menu).toBeHidden();
+  await page.getByRole("navigation", { name: "Go to another page" }).getByRole("link", { name: "Sign in", exact: true }).click();
+  await page.waitForURL("**/login");
+});
+
+test("staff find their panels in the menu, and customers do not", async ({ page, browser }) => {
+  const menu = async (p: typeof page) => {
+    await p.goto("/");
+    await p.getByRole("button", { name: "Open menu" }).click();
+    const m = p.getByRole("dialog", { name: "Menu" });
+    await expect(m.getByRole("link", { name: "Wishlist", exact: true })).toBeVisible();
+    return m;
+  };
+  await (await menu(page)).getByRole("link", { name: "Staff sign in" }).click();
+  await page.waitForURL("**/login?next=/admin");
+  await page.getByLabel("Email", { exact: true }).fill("owner@local.test");
+  await page.getByLabel("Password").fill("local-password-1");
+  await page.locator("main").getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL((url) => url.pathname === "/admin");
+  await (await menu(page)).getByRole("link", { name: "Delivery panel" }).click();
+  await page.waitForURL("**/admin/delivery");
+  const rider = await as(browser, "delivery");
+  await (await menu(rider)).getByRole("link", { name: "My deliveries" }).click();
+  await rider.waitForURL("**/delivery");
+  const customer = await as(browser, "customer"), theirs = await menu(customer);
+  await expect(theirs.getByRole("link", { name: "My account" })).toBeVisible();
+  await expect(theirs.getByRole("link", { name: /Admin|Delivery panel|deliveries|Staff/ })).toHaveCount(0);
+});
+
 test("filters, sorts and searches", async ({ page }) => {
   await page.goto("/shop?sort=price-asc");
   const names = page.locator("main article h3");
