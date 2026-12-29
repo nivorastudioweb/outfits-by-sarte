@@ -14,20 +14,20 @@ export function Reveal({ children, className = "", delay = 0, mode = "content" }
     if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const context = gsap.context(() => {
       if (mode === "image") {
-        gsap.fromTo(element, { clipPath: "inset(0 0 100% 0)", y: 16 }, {
+        gsap.fromTo(element, { clipPath: "inset(0 0 100% 0)", y: 40 }, {
           clipPath: "inset(0 0 0% 0)",
           y: 0,
-          duration: 0.9,
+          duration: 1.6,
           clearProps: "clipPath",
           delay,
-          ease: "power3.out",
+          ease: "power4.out",
           scrollTrigger: { trigger: element, start: "top 88%", once: true },
         });
       } else {
-        gsap.fromTo(element, { y: 22, autoAlpha: 0 }, {
+        gsap.fromTo(element, { y: 60, autoAlpha: 0 }, {
           y: 0,
           autoAlpha: 1,
-          duration: 0.75,
+          duration: 1.3,
           delay,
           ease: "power2.out",
           scrollTrigger: { trigger: element, start: "top 87%", once: true },
@@ -50,8 +50,8 @@ export function HeroMotion({ children }: { children: ReactNode }) {
     const media = element.querySelector<HTMLElement>(".hero-media-motion");
     const context = gsap.context(() => {
       const timeline = gsap.timeline({ defaults: { ease: "power3.out" } });
-      if (visual) timeline.fromTo(visual, { clipPath: "inset(5% 0 0 0)", scale: 1.035, autoAlpha: 0.6 }, { clipPath: "inset(0% 0 0 0)", scale: 1, autoAlpha: 1, duration: 1.1 }, 0);
-      timeline.fromTo(copy, { y: 12, autoAlpha: 0.92 }, { y: 0, autoAlpha: 1, duration: 0.55, stagger: 0.08 }, 0.05);
+      if (visual) timeline.fromTo(visual, { clipPath: "inset(5% 0 0 0)", scale: 1.09, autoAlpha: 0.6 }, { clipPath: "inset(0% 0 0 0)", scale: 1, autoAlpha: 1, duration: 2.2 }, 0);
+      timeline.fromTo(copy, { y: 34, autoAlpha: 0.92 }, { y: 0, autoAlpha: 1, duration: 1.2, stagger: 0.14 }, 0.05);
       if (visual && media && window.matchMedia("(min-width: 761px)").matches) {
         gsap.fromTo(media, { yPercent: -2 }, {
           yPercent: 4,
@@ -77,7 +77,7 @@ export function EditorialFeature({ children }: { children: ReactNode }) {
 
     const context = gsap.context(() => {
       gsap.fromTo(image, { scale: 1.035 }, {
-        scale: 1.105,
+        scale: 1.2,
         ease: "none",
         scrollTrigger: { trigger: section, start: "top bottom", end: "bottom top", scrub: 0.7 },
       });

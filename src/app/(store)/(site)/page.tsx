@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUpRight, Star } from "lucide-react";
 import { ActionLink } from "@/components/ActionLink";
 import { HeroMedia } from "@/components/HeroMedia";
 import { EditorialFeature, HeroMotion, Reveal } from "@/components/Reveal";
-import { Paisleys } from "@/components/graphics";
+import { Motes, Paisleys } from "@/components/graphics";
 import { Band, Stitch } from "@/components/motion";
 import { LookbookGallery } from "@/components/LookbookGallery";
 import { Lines } from "@/components/Lines";
@@ -46,6 +46,7 @@ export default async function HomePage() {
             </div>
             <div className="hero-image-caption"><span>THE SARTÉ LOOKBOOK</span><span>01 / 05</span></div>
           </div>
+          <Motes n={22} />
           <a className="hero-scroll" href="#introduction"><ArrowDown size={15} aria-hidden="true" /><span>Scroll to discover</span></a>
         </section>
       </HeroMotion>
@@ -130,7 +131,9 @@ export default async function HomePage() {
         <LookbookGallery items={looks} className="home-gallery" />
       </section>
 
+      {review && <Stitch line={2} />}
       {review && <section className="review-section section-pad">
+        <Motes />
         <div className="review-mark" aria-hidden="true">“</div>
         <Reveal className="review-content">
           <p className="eyebrow">A note from a customer</p>

@@ -24,6 +24,10 @@ export function Route({ order: o }: { order: Order }) {
   const now = o.status === "delivered" ? 3 : o.status === "shipped" ? 2 : o.packed_at ? 1 : 0;
   return <ol className="route mt-9" aria-label="Where your order is">{steps.map(({ label, Icon }, i) => <li key={label} className={`${i <= now ? "is-done" : ""}${i === now ? " is-now" : ""}`} style={{ "--i": i } as React.CSSProperties} aria-current={i === now ? "step" : undefined}><span className="dot"><Icon size={17} strokeWidth={1.6} aria-hidden="true" /></span>{label}{i < now && <span className="sr-only">, done</span>}</li>)}</ol>;
 }
+/** Flecks of gold thread that rise and sway through a dark section. */
+export function Motes({ n = 16 }: { n?: number }) {
+  return <div className="motes" aria-hidden="true">{Array.from({ length: n }, (_, i) => <i key={i} style={{ "--x": `${(i * 61 + 7) % 100}%`, "--s": `${2 + (i % 4)}px`, "--t": `${11 + ((i * 7) % 10)}s`, "--d": `${-((i * 37) % 20)}s`, "--w": `${(i % 2 ? 1 : -1) * (18 + ((i * 13) % 40))}px` } as React.CSSProperties} />)}</div>;
+}
 /** Paisleys, the motif of Kashmiri shawls, drawn in thread and drifting in the empty part of a section. */
 export function Paisleys({ side }: { side: "left" | "right" }) {
   return <div className={`paisleys paisleys-${side}`} aria-hidden="true">{[0, 1, 2].map((i) => <span key={i}><svg viewBox="0 0 60 84" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round"><path d="M30 80C11 78 4 60 13 45C22 30 41 27 37 6C53 20 58 42 51 60C46 73 40 80 30 80Z" pathLength={1} /><path d="M30 71C18 69 14 58 20 48C26 39 39 36 41 24C48 36 49 47 44 58C41 66 37 71 30 71Z" strokeDasharray="3 3.5" /><circle cx="31" cy="55" r="1.4" />{[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cx="31" cy="50" rx="2" ry="3.2" transform={`rotate(${a} 31 55)`} />)}</svg></span>)}</div>;

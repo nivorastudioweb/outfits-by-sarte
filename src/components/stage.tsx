@@ -63,10 +63,12 @@ const past = (el: Element) => el.getBoundingClientRect().bottom < 0;
 function rise(el: HTMLElement, by: "word" | "digit"): Undo {
   if (past(el)) return () => {};
   const { parts, undo } = split(el, by);
-  gsap.set(parts, { yPercent: 130, rotate: by === "word" ? 5 : 0 });
+  // Words arrive in thread gold and settle into their own colour.
+  const own = parts.map((p) => getComputedStyle(p).color), big = by === "word";
+  gsap.set(parts, { yPercent: 135, rotate: big ? 10 : 0, ...(big && { color: "#c7aa83" }) });
   let tween: gsap.core.Tween | undefined;
-  const stop = onSight(el, () => { tween = gsap.to(parts, { yPercent: 0, rotate: 0, duration: by === "word" ? 1.05 : 0.7, ease: "power4.out", stagger: by === "word" ? 0.085 : 0.045, onComplete: undo }); });
-  const end = () => { stop(); tween?.kill(); undo(); }, off = atLatest(el, 2600, end);
+  const stop = onSight(el, () => { tween = gsap.to(parts, { yPercent: 0, rotate: 0, ...(big && { color: (i: number) => own[i] }), duration: big ? 1.7 : 1.1, ease: "power4.out", stagger: big ? 0.15 : 0.08, onComplete: undo }); });
+  const end = () => { stop(); tween?.kill(); undo(); }, off = atLatest(el, 4600, end);
   return () => { off(); end(); };
 }
 /** Typed out letter by letter behind a caret. The space is kept from the start, so nothing jumps. */
@@ -76,11 +78,11 @@ function type(el: HTMLElement): Undo {
   for (const p of parts) p.style.opacity = "0";
   let shown = 0, tween: gsap.core.Tween | undefined, rest: gsap.core.Tween | undefined;
   const stop = onSight(el, () => {
-    tween = gsap.to(at, { n: parts.length, duration: Math.min(2.6, 0.25 + parts.length * 0.05), ease: "none", delay: 0.15,
+    tween = gsap.to(at, { n: parts.length, duration: Math.min(4, 0.3 + parts.length * 0.075), ease: "none", delay: 0.15,
       onUpdate: () => { const n = Math.floor(at.n); if (n === shown) return; parts[shown - 1]?.classList.remove("caret"); for (; shown < n; shown++) parts[shown].style.opacity = "1"; parts[n - 1]?.classList.add("caret"); },
       onComplete: () => { rest = gsap.delayedCall(1.3, undo); } });
   });
-  const end = () => { stop(); tween?.kill(); rest?.kill(); undo(); }, off = atLatest(el, 5200, end);
+  const end = () => { stop(); tween?.kill(); rest?.kill(); undo(); }, off = atLatest(el, 7000, end);
   return () => { off(); end(); };
 }
 /** Words darken as they are scrolled through, at reading pace. */
@@ -104,20 +106,26 @@ function count(el: HTMLElement): Undo {
   } };
   draw(0);
   let tween: gsap.core.Tween | undefined;
-  const stop = onSight(el, () => { tween = gsap.to(at, { n: 1, duration: 1.7, ease: "power3.out", onUpdate: () => draw(at.n), onComplete: () => draw(1) }); });
-  const end = () => { stop(); tween?.kill(); draw(1); }, off = atLatest(el, 2600, end);
+  const stop = onSight(el, () => { tween = gsap.to(at, { n: 1, duration: 2.4, ease: "power3.out", onUpdate: () => draw(at.n), onComplete: () => draw(1) }); });
+  const end = () => { stop(); tween?.kill(); draw(1); }, off = atLatest(el, 3400, end);
   return () => { off(); end(); };
 }
 /** Ties a style to how far something has travelled through the window, from 0 to 1. It gets its own layer only while it is moving, so the browser need not repaint it. */
 function travel(el: HTMLElement, trigger: Element, draw: (n: number) => void, start = "top bottom", end = "bottom top"): Undo {
   const at = { n: 0 };
-  const tween = gsap.to(at, { n: 1, ease: "none", onUpdate: () => draw(at.n), scrollTrigger: { trigger, start, end, scrub: 0.5, onToggle: (s) => { el.style.willChange = s.isActive ? "translate" : ""; } } });
+  const tween = gsap.to(at, { n: 1, ease: "none", onUpdate: () => draw(at.n), scrollTrigger: { trigger, start, end, scrub: 1, onToggle: (s) => { el.style.willChange = s.isActive ? "translate" : ""; } } });
   draw(0);
   return () => { tween.scrollTrigger?.kill(); tween.kill(); el.style.willChange = ""; };
 }
+/** Pieces that float for ever rest while they are off the screen. */
+function rest(el: HTMLElement): Undo {
+  const watch = new IntersectionObserver(([e]) => el.toggleAttribute("data-rest", !e.isIntersecting), { rootMargin: "80px" });
+  watch.observe(el);
+  return () => { watch.disconnect(); el.removeAttribute("data-rest"); };
+}
 function tiles(grid: HTMLElement): Undo {
   if (past(grid)) return () => {};
-  const tween = gsap.fromTo(grid.children, { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1, ease: "power4.out", stagger: 0.09, clearProps: "clipPath", scrollTrigger: { trigger: grid, start: "top 85%", once: true } });
+  const tween = gsap.fromTo(grid.children, { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.7, ease: "power4.out", stagger: 0.18, clearProps: "clipPath", scrollTrigger: { trigger: grid, start: "top 85%", once: true } });
   return () => { tween.scrollTrigger?.kill(); tween.revert(); };
 }
 
@@ -126,15 +134,18 @@ const acts: [string, (el: HTMLElement) => Undo][] = [
   ["main h1", (el) => { const held = getComputedStyle(el).opacity === "0"; const undo = held ? rise(el, "word") : () => {}; el.dataset.split = ""; return undo; }],
   [HEADINGS, (el) => rise(el, "word")],
   ["main .eyebrow, .hero-description, .feature-copy p:not(.eyebrow), .detail-caption, .closing-serif, .image-side-note", type],
-  [".intro-copy .body-copy, .about-philosophy-copy .body-copy, .review-content blockquote", light],
-  [".review-more, .collection-row-number, .review-card-rating > span:first-child, .page-count, .hero-image-caption span:last-child, [data-count]", count],
-  ["main .price", (el) => rise(el, "digit")],
-  [".image-frame:not(.feature-image) img, .lookbook-tile img", (el) => travel(el, el.parentElement!, (n) => { el.style.translate = `0 ${((n - 0.5) * 11).toFixed(2)}%`; })],
-  [".detail-image-main, .story-card-2", (el) => travel(el, el, (n) => { el.style.translate = `0 ${((0.5 - n) * 46).toFixed(1)}px`; })],
-  [".detail-image-secondary", (el) => travel(el, el, (n) => { el.style.translate = `0 ${((0.5 - n) * 170).toFixed(1)}px`; })],
-  [".feature-editorial", (el) => travel(el, el, (n) => { el.style.clipPath = n === 1 ? "" : `inset(${((1 - n) * 7).toFixed(2)}% ${((1 - n) * 11).toFixed(2)}%)`; }, "top bottom", "top 18%")],
-  [".hero-copy", (el) => travel(el, el.parentElement!, (n) => { el.style.translate = `0 ${(n * -90).toFixed(1)}px`; el.style.opacity = String(1 - n * 0.9); }, "top top", "bottom 25%")],
+  [".intro-copy .body-copy, .about-philosophy-copy .body-copy, .details-heading .body-copy, .visit-copy .body-copy, .heading-aside p, .availability-note, .review-content blockquote", light],
+  [".review-more, .collection-row-number, .review-card-rating > span:first-child, .page-count, .hero-image-caption span:last-child, .hero-bottom-note span:last-child, .feature-index, [data-count]", count],
+  ["main .price, .contact-info-block a[href^='tel:']", (el) => rise(el, "digit")],
+  [".image-frame:not(.feature-image) img, .lookbook-tile img", (el) => travel(el, el.parentElement!, (n) => { el.style.translate = `0 ${((n - 0.5) * 16).toFixed(2)}%`; })],
+  [".detail-image-main, .story-card-2", (el) => travel(el, el, (n) => { el.style.translate = `0 ${((0.5 - n) * 90).toFixed(1)}px`; })],
+  [".story-card-1 .story-image, .story-card-3 .story-image, .intro-image", (el) => travel(el, el, (n) => { el.style.rotate = `${((0.5 - n) * 3).toFixed(2)}deg`; })],
+  [".band", (el) => travel(el, el, (n) => { gsap.set(el.firstElementChild, { skewX: (0.5 - n) * 26 }); })],
+  [".detail-image-secondary", (el) => travel(el, el, (n) => { el.style.translate = `0 ${((0.5 - n) * 250).toFixed(1)}px`; })],
+  [".feature-editorial", (el) => travel(el, el, (n) => { el.style.clipPath = n === 1 ? "" : `inset(${((1 - n) * 13).toFixed(2)}% ${((1 - n) * 20).toFixed(2)}%)`; }, "top bottom", "top 18%")],
+  [".hero-copy", (el) => travel(el, el.parentElement!, (n) => { el.style.translate = `0 ${(n * -150).toFixed(1)}px`; el.style.opacity = String(1 - n * 0.9); }, "top top", "bottom 25%")],
   [".lookbook-grid", tiles],
+  [".motes, .paisleys, .hero-image", rest],
 ];
 
 /** Plays the site's movement on whatever page is showing. It changes nothing for anyone who asks their device for less motion. */
@@ -164,14 +175,16 @@ export function Stage() {
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     let held: HTMLElement | null = null;
     const drop = () => { if (held) { held.style.translate = ""; held.style.transform = ""; held = null; } };
+    const media = document.querySelector<HTMLElement>(".hero-media-motion");
     const move = (e: PointerEvent) => {
+      if (media && scrollY < innerHeight) media.style.translate = `${((0.5 - e.clientX / innerWidth) * 34).toFixed(1)}px ${((0.5 - e.clientY / innerHeight) * 20).toFixed(1)}px`;
       const el = (e.target as Element).closest?.<HTMLElement>(".button, .header-enquire, .round-arrow, .story-image, .product-photo, .group") ?? null;
       const on = el?.classList.contains("group") ? el.querySelector<HTMLElement>(".product-photo") : el;
       if (on !== held) { drop(); held = on; }
       if (!on) return;
       const box = on.getBoundingClientRect(), x = (e.clientX - box.left) / box.width - 0.5, y = Math.max(-0.5, Math.min(0.5, (e.clientY - box.top) / box.height - 0.5));
-      if (on.matches(".story-image, .product-photo")) on.style.transform = `perspective(900px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 6).toFixed(2)}deg)`;
-      else on.style.translate = `${(x * 14).toFixed(1)}px ${(y * 10).toFixed(1)}px`;
+      if (on.matches(".story-image, .product-photo")) on.style.transform = `perspective(900px) rotateX(${(-y * 10).toFixed(2)}deg) rotateY(${(x * 12).toFixed(2)}deg)`;
+      else on.style.translate = `${(x * 22).toFixed(1)}px ${(y * 16).toFixed(1)}px`;
     };
     if (fine) { document.addEventListener("pointermove", move, { passive: true }); document.documentElement.addEventListener("pointerleave", drop); }
     return () => { clearTimeout(wait); cancelAnimationFrame(frame); watch.disconnect(); document.removeEventListener("visibilitychange", scan); document.removeEventListener("pointermove", move); document.documentElement.removeEventListener("pointerleave", drop); drop(); undo.forEach((u) => u()); };
@@ -190,5 +203,5 @@ export function flyToBag(from: Element | null) {
   copy.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
   document.body.append(copy); copy.showPopover();
   const dx = b.left + b.width / 2 - x - w / 2, dy = b.top + b.height / 2 - y - h / 2;
-  copy.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${dx * 0.45}px, ${dy * 0.75}px) scale(0.5) rotate(-7deg)`, opacity: 1, offset: 0.55 }, { transform: `translate(${dx}px, ${dy}px) scale(0.06) rotate(8deg)`, opacity: 0.4 }], { duration: 900, easing: "cubic-bezier(0.5, 0, 0.2, 1)" }).finished.finally(() => copy.remove());
+  copy.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${dx * 0.45}px, ${dy * 0.75}px) scale(0.55) rotate(-14deg)`, opacity: 1, offset: 0.55 }, { transform: `translate(${dx}px, ${dy}px) scale(0.06) rotate(24deg)`, opacity: 0.4 }], { duration: 1400, easing: "cubic-bezier(0.5, 0, 0.2, 1)" }).finished.finally(() => copy.remove());
 }
