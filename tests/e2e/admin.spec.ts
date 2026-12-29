@@ -134,20 +134,20 @@ test("the owner replaces a photo from the blueprint and puts the old one back", 
   await expect(sheet.getByText("Will take its place")).toBeVisible();
   const visitor = await visit(browser), photo = visitor.locator(".about-hero-photo img");
   await visitor.goto("/about");
-  await expect(photo).toHaveAttribute("src", /navy-balcony/);
+  await expect(photo).toHaveAttribute("src", /placeholder-about-cover/);
   await sheet.getByLabel(/Describe the photo/).fill("A plain green test photo");
   await sheet.getByRole("button", { name: "Put it on the website" }).click();
   await expect(sheet.getByText("Saved. The website shows it now.")).toBeVisible();
   await visitor.reload();
   await expect(photo).toHaveAttribute("src", /media%2F/);
   await expect(photo).toHaveAttribute("alt", "A plain green test photo");
-  // The home page used the same picture, and keeps its own.
+  // The home page keeps its own.
   await visitor.goto("/");
-  await expect(visitor.locator(".visit-photo img")).toHaveAttribute("src", /navy-balcony/);
+  await expect(visitor.locator(".visit-photo img")).toHaveAttribute("src", /placeholder-home-visit/);
   await sheet.getByRole("button", { name: "Put the original back" }).click();
   await expect(sheet.getByText("Done. It is back on the website.")).toBeVisible();
   await visitor.goto("/about");
-  await expect(photo).toHaveAttribute("src", /navy-balcony/);
+  await expect(photo).toHaveAttribute("src", /placeholder-about-cover/);
   await visitor.close();
 });
 

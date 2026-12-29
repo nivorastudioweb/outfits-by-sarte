@@ -267,3 +267,6 @@
   .hero[data-film] .hero-video { display: block; }
   .hero[data-film] .hero-image::after { background: none; }
 }
+
+/* Each detail photograph stays in its own frame, also when nothing moves. */
+.detail-image { position: relative; }

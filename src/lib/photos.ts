@@ -3,19 +3,20 @@ export type Photo = { url: string; alt: string };
 /** The first frame of the craft film. The film plays over it, and not over a photograph chosen in the admin panel. */
 export const FILM_STILL: Photo = { url: "/images/craft-film-still.jpg", alt: "An elderly craftsman sewing burgundy cloth at a hand-turned machine, in a room of carved wood and embroidered shawls" };
 
-/** Photographs that belong to a page's design, not to a collection or a banner. The owner's choice is kept in the `photos` setting. */
+/** Photographs that belong to a page's design, not to a collection or a banner. The owner's choice is kept in the `photos` setting.
+ * Until then each shows a placeholder that says what belongs there. */
 export const fixedPhotos = {
-  "home-intro": { url: "/images/teal-seated.png", alt: "Teal and midnight blue ensemble with ornate neckline and sleeve trim" },
-  "home-detail-large": { url: "/images/navy-detail.png", alt: "Gold and green embroidery on the neckline and front of a navy outfit" },
-  "home-detail-small": { url: "/images/red-detail.png", alt: "Gold embroidery on black trim against vivid red fabric" },
-  "home-visit": { url: "/images/navy-balcony.png", alt: "Navy embroidered outfit photographed in the boutique's wood-lined interior" },
-  "collections-cover": { url: "/images/teal-seated.png", alt: "Teal velvet outfit with embroidered neckline and a deep blue drape" },
-  "about-cover": { url: "/images/navy-balcony.png", alt: "Navy outfit with embroidered borders in a warmly finished interior" },
-  "about-wide": { url: "/images/bridal-detail.jpg", alt: "Close detail of an ivory formal ensemble with gold embellishment and a sheer veil" },
-  "lookbook-cover": { url: "/images/red-ensemble.png", alt: "Red outfit with black and gold embroidered details in a softly lit boutique" },
-  "film-one-cover": { url: "/images/teal-velvet.png", alt: "" },
-  "film-two-cover": { url: "/images/red-ensemble.png", alt: "" },
-  "share": { url: "/images/teal-seated.png", alt: "A teal velvet ensemble from Outfits by SARTÉ" },
+  "home-intro": { url: "/images/placeholder-home-intro.png", alt: "Placeholder. Home page, photo 2 goes here" },
+  "home-detail-large": { url: "/images/placeholder-home-detail-large.png", alt: "Placeholder. Home page, photo 7 goes here" },
+  "home-detail-small": { url: "/images/placeholder-home-detail-small.png", alt: "Placeholder. Home page, photo 8 goes here" },
+  "home-visit": { url: "/images/placeholder-home-visit.png", alt: "Placeholder. Home page, photo 14 goes here" },
+  "collections-cover": { url: "/images/placeholder-collections-cover.png", alt: "Placeholder. Collections, photo 1 goes here" },
+  "about-cover": { url: "/images/placeholder-about-cover.png", alt: "Placeholder. About, photo 1 goes here" },
+  "about-wide": { url: "/images/placeholder-about-wide.png", alt: "Placeholder. About, photo 2 goes here" },
+  "lookbook-cover": { url: "/images/placeholder-lookbook-cover.png", alt: "Placeholder. Lookbook, photo 1 goes here" },
+  "film-one-cover": { url: "/images/placeholder-film-one-cover.png", alt: "" },
+  "film-two-cover": { url: "/images/placeholder-film-two-cover.png", alt: "" },
+  "share": { url: "/images/placeholder-share.png", alt: "Outfits by SARTÉ" },
 } satisfies Record<string, Photo>;
 export type FixedPhoto = keyof typeof fixedPhotos;
 export type ChosenPhotos = Partial<Record<FixedPhoto, Photo>>;
