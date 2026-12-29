@@ -90,7 +90,11 @@ const server = createServer(async (req, res) => {
       if (url.searchParams.has("json")) return send(200, mailbox);
       const esc = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
       res.writeHead(200, { "content-type": "text/html" });
-      return res.end(`<h1>Local mailbox</h1>${mailbox.map((m) => `<p>${esc(m.at)} ${esc(m.to)}, ${esc(m.subject)}: <b>${m.code}</b></p>`).join("") || "No mail yet."}`);
+      const accounts = await sql`select email from neon_auth."user" where email like '%@local.test' order by "createdAt"`;
+      return res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="4"><title>Practice mailbox</title><style>body{max-width:34rem;margin:3rem auto;padding:0 1.25rem;font:16px/1.6 system-ui;color:#211c1a;background:#f5f1e9}h1,h2{color:#451d2b}b{font-size:2rem;letter-spacing:.12em}.m{padding:1rem 1.25rem;margin:1rem 0;background:#fffdfa;border:1px solid #d9d0c4}</style>
+        <h1>Practice mailbox</h1><p>Codes for the practice store arrive here in place of real emails. The newest is on top.</p>
+        ${mailbox.map((m) => `<div class="m">${m.subject === "forget-password" ? "Code to choose a new password" : "Code to confirm your email"}<br><b>${m.code}</b><br>${esc(m.to)}, ${new Date(m.at).toLocaleTimeString("en-IN")}</div>`).join("") || `<div class="m">No codes yet. Create an account in the store and the code will appear here.</div>`}
+        ${accounts.length ? `<h2>Ready-made accounts</h2><p>Sign in with any of these. The password for all of them is <strong>local-password-1</strong>. They exist only on this computer.</p><ul>${accounts.map((a) => `<li>${esc(a.email)}</li>`).join("")}</ul>` : ""}`);
     }
 
     // Storage: public to read, and writable only with the signed key, like the real bucket.

@@ -24,6 +24,12 @@ npm run dev              # then open http://localhost:3000
 **Offline, with made-up data.** Nothing here can reach the live store. A small stand-in for Neon is included for this.
 
 ```bash
+npm run practice         # everything at once, then open http://localhost:3000
+```
+
+This starts the database, adds sample data the first time, and runs the finished site. Codes that would be emailed, and the ready-made accounts, are at http://127.0.0.1:54321/mailbox. To work on the code, run the two parts yourself:
+
+```bash
 npm run local            # leave running: database, sign-in, photograph storage
 npm run local:dev        # in a second terminal, then open http://localhost:3000
 ```
@@ -50,7 +56,7 @@ The browser tests pay through a stand-in for Razorpay on this computer. They nev
 | `src/app/(store)/(shop)` | Shop, product, bag, checkout, account, policies, help |
 | `src/app/admin` | The admin panel, with the delivery board at `/admin/delivery` |
 | `src/app/delivery` | The phone page for delivery people: only the parcels given to them |
-| `src/app/motion.css` | All movement. Off for anyone whose device asks for less motion |
+| `src/app/motion.css`, `src/components/stage.tsx` | All movement. Off for anyone whose device asks for less motion |
 | `src/actions` | Everything a form or button can do on the server |
 | `src/lib` | Database access, sign-in and roles, payments, emails, prices |
 | `db/migrations` | The database: tables, rules, access policies, first content |

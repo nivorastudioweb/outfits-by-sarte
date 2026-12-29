@@ -9,11 +9,12 @@ import type { Card, Product } from "@/lib/catalog";
 import { formatPaise } from "@/lib/money";
 import { Stepper } from "./bag";
 import { CloseButton, Dialog } from "./dialog";
+import { flyToBag } from "./stage";
 import { useStore } from "./store";
 
 export function Price({ price, sale, className = "" }: { price: number; sale: number | null; className?: string }) {
-  if (sale === null) return <span className={`tabular-nums ${className}`}>{formatPaise(price)}</span>;
-  return <span className={`tabular-nums ${className}`}><span className="sr-only">Sale price </span><span className="text-red">{formatPaise(sale)}</span> <span className="sr-only">Original price </span><s className="text-muted">{formatPaise(price)}</s></span>;
+  if (sale === null) return <span className={`price tabular-nums ${className}`}>{formatPaise(price)}</span>;
+  return <span className={`price tabular-nums ${className}`}><span className="sr-only">Sale price </span><span className="text-red">{formatPaise(sale)}</span> <span className="sr-only">Original price </span><s className="text-muted">{formatPaise(price)}</s></span>;
 }
 
 export function SaveButton({ id, name, className = "" }: { id: string; name: string; className?: string }) {
@@ -105,6 +106,7 @@ export function PurchasePanel({ product, compact = false, onAdded, onColor }: { 
   async function submit(buyNow: boolean) {
     if (!chosen) { setAsk(true); panel.current?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     const inside = await add(chosen.id, Math.min(quantity, chosen.stock), !buyNow);
+    if (inside) flyToBag(panel.current);
     if (inside && buyNow) router.push("/checkout");
     if (inside) onAdded?.();
   }

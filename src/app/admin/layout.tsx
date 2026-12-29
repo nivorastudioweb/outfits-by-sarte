@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { signOut } from "@/actions/account";
 import { AdminNav, FindAnything } from "@/components/admin/nav";
+import { Stage } from "@/components/stage";
 import { allows, requireStaff } from "@/lib/auth";
 import { asUser } from "@/lib/db";
 
@@ -23,6 +24,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   ];
   return (
     <div className="ui admin min-h-dvh lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
+      <Stage />
       <a className="skip-link" href="#main">Skip to content</a>
       <aside className="print:hidden bg-paper p-5 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:bg-wine-deep lg:px-6 lg:py-5 lg:text-white">
         <div className="mb-4 flex items-baseline justify-between lg:mb-5 lg:block"><Link href="/admin" className="font-display text-2xl tracking-[0.06em]">SARTÉ</Link><p className="text-xs opacity-75">Admin panel</p></div>

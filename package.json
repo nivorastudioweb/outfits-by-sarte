@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "practice": "node scripts/practice.mjs",
     "local": "tsx scripts/local-stack.ts",
     "local:dev": "node scripts/offline.mjs dev",
     "local:build": "node scripts/offline.mjs build",

@@ -60,5 +60,24 @@ export function PageThread() {
     document.addEventListener("click", click);
     return () => { clearTimeout(timer); document.removeEventListener("click", click); };
   }, []);
-  return <div ref={bar} className="thread-bar" aria-hidden="true" />;
+  return <><div className="read-thread" aria-hidden="true" /><div ref={bar} className="thread-bar" aria-hidden="true" /></>;
+}
+
+/** A band of names that drifts by and quickens with the scroll. It rests under the pointer. */
+export function Band({ words }: { words: string[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = ref.current;
+    if (!box || still()) return;
+    const drift = gsap.to(box.firstElementChild, { xPercent: -50, duration: 36, ease: "none", repeat: -1, paused: true });
+    const watch = ScrollTrigger.create({ trigger: box, start: "top bottom", end: "bottom top", onToggle: (s) => drift.paused(!s.isActive),
+      onUpdate: (s) => { gsap.killTweensOf(drift, "timeScale"); drift.timeScale(1 + Math.min(7, Math.abs(s.getVelocity()) / 260)); gsap.to(drift, { timeScale: 1, duration: 1.2 }); } });
+    drift.paused(!watch.isActive);
+    const rest = () => drift.pause(), go = () => drift.play();
+    box.addEventListener("pointerenter", rest); box.addEventListener("pointerleave", go);
+    return () => { box.removeEventListener("pointerenter", rest); box.removeEventListener("pointerleave", go); watch.kill(); gsap.killTweensOf(drift); drift.kill(); };
+  }, []);
+  if (words.length < 2) return null;
+  const row = Array.from({ length: Math.ceil(10 / words.length) }, () => words).flat();
+  return <div ref={ref} className="band" aria-hidden="true"><div>{[0, 1].map((half) => <span key={half}>{row.map((w, i) => <span key={i}>{w}<i /></span>)}</span>)}</div></div>;
 }

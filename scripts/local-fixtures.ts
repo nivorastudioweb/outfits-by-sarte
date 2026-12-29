@@ -14,6 +14,15 @@ const url = process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@127.0
 if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) throw new Error("Fixtures only run against a local database.");
 const sql = postgres(url, { onnotice: () => {} });
 
+/** The store makes a profile at first sign-in. Made here too, so sample staff can be chosen before they have signed in. */
+const profiles = () => sql`insert into profiles (id, email, full_name) select id, email, name from neon_auth."user" where email = any(${["owner", "manager", "support", "delivery", "customer"].map((x) => `${x}@local.test`)}) on conflict do nothing`;
+
+if (process.argv.includes("--if-missing")) {
+  await profiles();
+  const [{ n }] = await sql`select count(*)::int as n from neon_auth."user" where email like '%@local.test'`;
+  if (n >= 5) { await sql.end(); process.exit(0); }
+}
+
 const salt = randomBytes(16).toString("hex");
 const password = `${salt}:${scryptSync("local-password-1", salt, 32).toString("hex")}`;
 for (const role of ["owner", "manager", "support", "delivery", "customer"]) {
@@ -23,6 +32,7 @@ for (const role of ["owner", "manager", "support", "delivery", "customer"]) {
   await sql`insert into neon_auth.account ("userId", password) values (${user.id}, ${password})`;
   if (role !== "customer") await sql`insert into staff values (${user.id}, ${role}) on conflict do nothing`;
 }
+await profiles();
 const pieces = [
   { slug: "teal-velvet-kurta-set", price: 1250000, sale: null, colors: [["Teal", "#0f6f86"]] },
   { slug: "navy-kurta-with-shawl", price: 1480000, sale: 1290000, colors: [["Navy", "#151c33"]] },

@@ -69,11 +69,11 @@ test("staff take a paid order through delivery, tracking and refund", async ({ p
   await staff.getByText("Refund this payment").click();
   await staff.getByLabel("Amount in rupees").fill("99999");
   await staff.getByLabel("Reason").fill("Test");
-  await staff.getByRole("button", { name: "Send refund" }).click();
+  await staff.getByRole("button", { name: "Send refund", exact: true }).click();
   await agree(staff);
   await expect(staff.getByText("That is more than is left to refund")).toBeVisible();
   await staff.getByLabel("Amount in rupees").fill("1000");
-  await staff.getByRole("button", { name: "Send refund" }).click();
+  await staff.getByRole("button", { name: "Send refund", exact: true }).click();
   await agree(staff);
   await expect(staff.locator("main")).toContainText("Partly refunded");
   await staff.goto("/admin");

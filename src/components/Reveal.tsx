@@ -18,6 +18,7 @@ export function Reveal({ children, className = "", delay = 0, mode = "content" }
           clipPath: "inset(0 0 0% 0)",
           y: 0,
           duration: 0.9,
+          clearProps: "clipPath",
           delay,
           ease: "power3.out",
           scrollTrigger: { trigger: element, start: "top 88%", once: true },

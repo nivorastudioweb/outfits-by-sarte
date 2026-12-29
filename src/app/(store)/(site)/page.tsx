@@ -4,7 +4,8 @@ import { ArrowDown, ArrowUpRight, Star } from "lucide-react";
 import { ActionLink } from "@/components/ActionLink";
 import { HeroMedia } from "@/components/HeroMedia";
 import { EditorialFeature, HeroMotion, Reveal } from "@/components/Reveal";
-import { Stitch } from "@/components/motion";
+import { Paisleys } from "@/components/graphics";
+import { Band, Stitch } from "@/components/motion";
 import { LookbookGallery } from "@/components/LookbookGallery";
 import { Lines } from "@/components/Lines";
 import { directionsUrl, getContent, oneLine, whatsappUrl } from "@/lib/content";
@@ -64,6 +65,7 @@ export default async function HomePage() {
         </Reveal>
       </section>
 
+      <Paisleys side="right" />
       <Stitch />
       <section className="collections-section section-pad section-paper">
         <Reveal className="section-heading-row">
@@ -107,6 +109,7 @@ export default async function HomePage() {
         <section key={promo.id} className="about-visit section-pad"><div><h2><Lines text={promo.title} /></h2></div><div>{promo.body && <p className="body-copy">{promo.body}</p>}{promo.link_url && <ActionLink href={promo.link_url} variant="sculpted">{promo.link_label || "See more"}</ActionLink>}</div></section>
       ))}
 
+      <Band words={collections.filter((c) => c.image).map((c) => c.name)} />
       <section className="details-section section-pad">
         <Reveal className="details-heading">
           <p className="eyebrow">A closer look</p>
@@ -120,6 +123,7 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <Paisleys side="left" />
       <Stitch line={1} />
       <section className="lookbook-teaser section-pad section-paper">
         <Reveal className="lookbook-title-row"><div><p className="eyebrow">The lookbook</p><h2>Looks that<br /><em>stay with you.</em></h2></div><Link href="/lookbook" className="text-link">Explore every frame <ArrowUpRight size={15} aria-hidden="true" /></Link></Reveal>

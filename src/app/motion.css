@@ -49,15 +49,64 @@
   body, .ui { background: #fff; }
 }
 
+
+/* Text taken apart while it moves, and the pieces that travel with the scroll. */
+.split-word { display: inline-block; white-space: nowrap; clip-path: inset(-0.14em -0.3em -0.26em); }
+.split-word.is-plain { clip-path: none; }
+.split-in { display: inline-block; transform-origin: 0 100%; will-change: transform; }
+.caret { box-shadow: 0.14em 0 0 -0.02em currentColor; }
+.read-thread { position: fixed; inset: 0 0 auto; z-index: 89; height: 3px; pointer-events: none; transform: scaleX(0); transform-origin: left; background: var(--color-champagne); }
+.flying { position: fixed; inset: auto; margin: 0; padding: 0; border: 3px solid var(--color-white); object-fit: cover; pointer-events: none; box-shadow: 0 18px 40px rgb(50 19 30 / 0.3); }
+.paisleys { position: relative; z-index: 1; height: 0; pointer-events: none; color: var(--color-champagne); }
+.paisleys span { position: absolute; bottom: 90px; width: 74px; }
+.paisleys svg { display: block; width: 100%; overflow: visible; }
+.paisleys-right span:nth-child(1) { right: 27vw; } .paisleys-right span:nth-child(2) { right: 17vw; bottom: 150px; width: 104px; } .paisleys-right span:nth-child(3) { right: 9vw; width: 58px; }
+.paisleys-left span:nth-child(1) { left: 9vw; bottom: 70px; } .paisleys-left span:nth-child(2) { left: 17vw; bottom: 120px; width: 96px; } .paisleys-left span:nth-child(3) { left: 27vw; bottom: 60px; width: 54px; }
+@media (max-width: 760px) { .paisleys { display: none; } }
+.band { overflow: hidden; padding: 34px 0; border-bottom: 1px solid var(--color-line); color: var(--color-wine); font: italic 400 clamp(34px, 5vw, 72px)/1.15 var(--font-display); letter-spacing: -0.03em; white-space: nowrap; }
+.band > div { display: inline-flex; will-change: transform; }
+.band span { display: inline-flex; align-items: center; }
+.band i { width: 0.8em; height: 2px; margin: 0 0.45em; background: repeating-linear-gradient(90deg, var(--color-champagne) 0 9px, transparent 9px 15px); }
+
 @media (prefers-reduced-motion: no-preference) {
   html { interpolate-size: allow-keywords; }
+
+  /* A headline waits a moment for its entrance, and simply appears if that never comes. */
+  main h1:not([data-split]) { animation: hold 1.6s step-end; }
+  /* On phones it rises at once, without waiting for any script. */
+  @media (max-width: 760px) { main h1, main h1:not([data-split]) { animation: headline 1s var(--ease-out); } }
+  .caret { animation: blink 0.6s step-end infinite; }
+
+  /* Room for photographs to travel inside their frames as the page scrolls. */
+  .image-frame:not(.feature-image) img, .lookbook-tile img { scale: 1.13; }
+  .round-arrow { transition: color 0.25s, background 0.25s, border-color 0.25s, transform 0.25s, translate 0.35s var(--ease-out); }
+  .story-image, .product-photo { transition: transform 0.35s var(--ease-out); }
+  .hero-media-motion { animation: breathe 16s ease-in-out infinite alternate; }
+
+  /* Floating */
+  .paisleys svg { animation: float 7s ease-in-out infinite; }
+  .paisleys span:nth-child(2) svg { animation-duration: 9s; animation-delay: -3s; }
+  .paisleys span:nth-child(3) svg { animation-duration: 6s; animation-delay: -1.5s; }
+  .detail-caption, .feature-index, .review-mark { animation: float 6s ease-in-out infinite; }
+  .contact-icon, .collection-row-arrow, .story-meta .round-arrow { animation: bob 3.6s ease-in-out infinite; }
+  .story-card-2 .round-arrow { animation-delay: -1.2s; } .story-card-3 .round-arrow { animation-delay: -2.4s; }
+  .large-asterisk { display: inline-block; animation: spin 14s linear infinite; }
+  .mobile-home .mobile-nav-icon { animation: bob 3.2s ease-in-out infinite; }
+  .review-stars svg { animation: twinkle 3s ease-in-out infinite; }
+  .review-stars svg:nth-child(2) { animation-delay: 0.15s; } .review-stars svg:nth-child(3) { animation-delay: 0.3s; }
+  .review-stars svg:nth-child(4) { animation-delay: 0.45s; } .review-stars svg:nth-child(5) { animation-delay: 0.6s; }
+  @supports (animation-timeline: scroll()) {
+    .read-thread { animation: grow-x linear both; animation-timeline: scroll(root); }
+    .paisleys path:first-child { stroke-dasharray: 1; animation: draw linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+    .contact-info-block, .collection-row, .footer-column > *, .visit-facilities span, .admin main section { animation: arrive linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  }
 
   /* Buttons: the colour is drawn off, or on, from one edge. */
   .btn:not(.btn-line, .btn-danger, :disabled), .button-wine { background-color: transparent; background-image: linear-gradient(var(--color-wine), var(--color-wine)); background-repeat: no-repeat; background-position: 0 0; background-size: 100% 100%; }
   .btn-line:not(:disabled), .btn-danger:not(:disabled), .button-light, .header-enquire { background-color: transparent; background-image: linear-gradient(var(--fill, var(--color-wine)), var(--fill, var(--color-wine))); background-repeat: no-repeat; background-position: 0 100%; background-size: 100% 0; }
   .btn-danger { --fill: var(--color-red); }
   .button-light { --fill: var(--color-white); }
-  .btn, .button, .header-enquire { transition: background-size 0.42s var(--ease-out), color 0.3s, border-color 0.3s, transform 0.16s; }
+  .btn, .button, .header-enquire { transition: background-size 0.42s var(--ease-out), color 0.3s, border-color 0.3s, transform 0.16s, translate 0.35s var(--ease-out); }
   .btn:not(.btn-line, .btn-danger, :disabled):hover, .button-wine:hover { background-color: transparent; background-size: 100% 0; }
   .btn-line:not(:disabled):hover, .btn-danger:not(:disabled):hover, .button-light:hover, .header-enquire:hover { background-color: transparent; background-size: 100% 100%; }
   .btn:active:not(:disabled), .button:active { transform: scale(0.97); }
@@ -148,3 +197,11 @@
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes turn { from { transform: rotate(-70deg); } }
 @keyframes swing { 0%, 100% { rotate: 0deg; } 25% { rotate: 7deg; } 75% { rotate: -7deg; } }
+@keyframes hold { from { opacity: 0; } to { opacity: 1; } }
+@keyframes blink { 50% { box-shadow: none; } }
+@keyframes headline { from { translate: 0 0.45em; rotate: 1.5deg; } }
+@keyframes breathe { from { scale: 1.05; } to { scale: 1.13; } }
+@keyframes float { 0%, 100% { translate: 0 0; rotate: -3deg; } 50% { translate: 0 -18px; rotate: 4deg; } }
+@keyframes bob { 0%, 100% { margin-block: 0; } 50% { margin-block: -5px 5px; } }
+@keyframes spin { to { rotate: 1turn; } }
+@keyframes twinkle { 0%, 70%, 100% { scale: 1; } 80% { scale: 1.35; } }

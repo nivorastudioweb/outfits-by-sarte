@@ -43,7 +43,7 @@ export function Tabs({ label, current, items }: { label: string; current: string
   return <nav aria-label={label} className="flex gap-1 overflow-x-auto border-b border-line">{items.map((t) => <Link prefetch={false} key={t.key} href={t.url} aria-current={t.key === current ? "page" : undefined} className="tab flex min-h-12 flex-none items-center gap-2 px-4 text-sm">{t.label}{!!t.count && <span className="min-w-6 bg-paper px-1.5 text-center text-xs tabular-nums">{t.count.toLocaleString("en-IN")}</span>}</Link>)}</nav>;
 }
 export function Stats({ items }: { items: [label: string, value: string, note?: string][] }) {
-  return <dl className="stagger grid grid-cols-2 border-t border-l border-line lg:grid-cols-4">{items.map(([label, value, note]) => <div key={label} className="border-r border-b border-line bg-white p-5"><dt className="text-sm text-muted">{label}</dt><dd className="mt-1 text-2xl font-medium tabular-nums">{value}{note && <span className="mt-1 block text-xs font-normal text-muted">{note}</span>}</dd></div>)}</dl>;
+  return <dl className="stagger grid grid-cols-2 border-t border-l border-line lg:grid-cols-4">{items.map(([label, value, note]) => <div key={label} className="border-r border-b border-line bg-white p-5"><dt className="text-sm text-muted">{label}</dt><dd className="mt-1 text-2xl font-medium tabular-nums"><span data-count>{value}</span>{note && <span className="mt-1 block text-xs font-normal text-muted">{note}</span>}</dd></div>)}</dl>;
 }
 /** One measure, one colour, with every value written beside its bar. */
 export function Bars({ items }: { items: { label: string; value: number; text: string }[] }) {
