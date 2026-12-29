@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, Star } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, ShoppingBag, Star } from "lucide-react";
 import { ActionLink } from "@/components/ActionLink";
 import { HeroMedia } from "@/components/HeroMedia";
 import { EditorialFeature, HeroMotion, Reveal } from "@/components/Reveal";
@@ -48,6 +48,13 @@ export default async function HomePage() {
             <div className="hero-image-caption"><span>THE SARTÉ LOOKBOOK</span><span>01 / 05</span></div>
           </div>
           <Motes n={22} />
+          <Link className="shop-card" href="/shop">
+            <span className="shop-card-body">
+              <span className="shop-card-icon" aria-hidden="true"><ShoppingBag size={26} strokeWidth={1.6} /></span>
+              <span className="shop-card-words"><strong>Shop now</strong><span>Choose your piece</span></span>
+              <span className="shop-card-arrow" aria-hidden="true"><ArrowRight size={22} strokeWidth={1.8} /></span>
+            </span>
+          </Link>
           <a className="hero-scroll" href="#introduction"><ArrowDown size={15} aria-hidden="true" /><span>Scroll to discover</span></a>
         </section>
       </HeroMotion>

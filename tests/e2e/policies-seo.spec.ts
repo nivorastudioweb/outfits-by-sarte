@@ -79,3 +79,16 @@ test("a pasted Google tag is kept as its code and appears on the site", async ({
   await expect(await save("")).toContainText("Saved.");
   await manager.context().close();
 });
+
+test("the shop card in the opening film is in view, clear of everything else, and opens the shop", async ({ page }) => {
+  for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 700 }, { width: 390, height: 844 }, { width: 360, height: 640 }]) {
+    await page.setViewportSize(size);
+    await page.goto("/");
+    const card = page.getByRole("link", { name: /Shop now/ });
+    await expect(card).toBeInViewport({ ratio: 1 });
+    const box = (await card.boundingBox())!, actions = (await page.locator(".hero-actions").boundingBox())!;
+    expect(actions.y + actions.height <= box.y || actions.x + actions.width <= box.x, `${size.width}`).toBe(true);
+  }
+  await page.getByRole("link", { name: /Shop now/ }).click();
+  await expect(page).toHaveURL(/\/shop$/);
+});
