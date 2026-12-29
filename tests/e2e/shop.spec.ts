@@ -1,3 +1,4 @@
+import type { APIRequestContext, Page } from "@playwright/test";
 import { addToBag, as, expect, fillCheckout, razorpay, sign, signIn, test, visit } from "./helpers";
 
 test("the original pages keep their words and gain the shop links", async ({ page }) => {
@@ -91,19 +92,35 @@ test("closing the payment window keeps the bag, and the order can be dropped", a
   await expect(page.locator("main")).toContainText("This order was cancelled");
 });
 
-test("a new customer registers, confirms by email, saves an address and resets the password", async ({ page, request }) => {
-  const email = `new-${Date.now()}@local.test`;
-  const link = async () => { let found = ""; await expect.poll(async () => (found = ((await (await request.get("http://127.0.0.1:54321/mailbox?json")).json()) as { to: string; link: string }[]).find((m) => m.to === email)?.link ?? "")).not.toBe(""); return found; };
+const inbox = async (request: APIRequestContext, to: string) => ((await (await request.get("http://127.0.0.1:54321/mailbox?json")).json()) as { to: string; subject: string; code: string }[]).filter((m) => m.to === to);
+/** Waits for the nth message to this address, then reads its code. */
+async function codeFor(request: APIRequestContext, to: string, nth: number) {
+  await expect.poll(async () => (await inbox(request, to)).length).toBe(nth);
+  return (await inbox(request, to))[0].code;
+}
+async function startRegistering(page: Page, email: string, password: string) {
   await page.goto("/register");
   await page.getByLabel("Full name").fill("New Customer");
   await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByLabel("Password", { exact: true }).fill("short");
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.locator("main").getByRole("button", { name: "Create account" }).click();
+}
+
+test("a new customer registers, confirms by email, saves an address and resets the password", async ({ page, request, browser }) => {
+  const email = `new-${Date.now()}@local.test`;
+  await startRegistering(page, email, "short");
   await expect(page.locator("main .error").first()).toContainText("10 characters");
   await page.getByLabel("Password", { exact: true }).fill("a-long-password-1");
   await page.locator("main").getByRole("button", { name: "Create account" }).click();
-  await expect(page.locator("main").getByRole("status")).toBeVisible();
-  await page.goto(await link());
+  const code = await codeFor(request, email, 1);
+  await page.getByLabel("Code from the email").fill(code === "000000" ? "111111" : "000000");
+  await page.getByRole("button", { name: "Confirm email" }).click();
+  await expect(page.locator("main .error")).toContainText("wrong or has expired");
+  await page.getByRole("button", { name: "Send a new code" }).click();
+  await page.getByLabel("Code from the email").fill(await codeFor(request, email, 2));
+  await page.getByRole("button", { name: "Confirm email" }).click();
+  await page.waitForURL("**/account");
+  expect(page.url()).not.toContain(email);
   await page.goto("/account/addresses/new");
   await page.locator('[name="full_name"]').fill("New Customer");
   await page.locator('[name="phone"]').fill("9876543210");
@@ -114,22 +131,59 @@ test("a new customer registers, confirms by email, saves an address and resets t
   await page.locator("main").getByRole("button", { name: /Save/ }).click();
   await expect(page.locator("main")).toContainText("5 Garden Road");
 
-  const first = await link();
-  await page.context().clearCookies();
-  await page.goto("/forgot-password");
-  await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByRole("button", { name: "Send link" }).click();
-  await expect.poll(link).not.toBe(first);
-  await page.goto(await link());
-  await page.getByLabel("New password").fill("another-password-2");
-  await page.getByRole("button", { name: "Save password" }).click();
-  await page.waitForURL((u) => !u.pathname.includes("reset"));
-  await page.context().clearCookies();
-  await page.goto("/login");
+  const other = await visit(browser);
+  await other.goto("/forgot-password");
+  await other.getByLabel("Email", { exact: true }).fill(email);
+  await other.getByRole("button", { name: "Send code" }).click();
+  await other.getByLabel("Code from the email").fill(await codeFor(request, email, 3));
+  await other.getByLabel("New password").fill("another-password-2");
+  await other.getByRole("button", { name: "Save password" }).click();
+  await other.waitForURL("**/account?changed=password");
+  // Every other device is signed out.
+  await page.goto("/account");
+  await expect(page).toHaveURL(/login/);
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password").fill("another-password-2");
   await page.locator("main").getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL("**/account");
+  await other.context().close();
+});
+
+test("nobody can prepare an account for somebody else's address", async ({ page, request, browser }) => {
+  const email = `early-${Date.now()}@local.test`;
+  const stranger = await visit(browser);
+  await startRegistering(stranger, email, "strangers-password");
+  await codeFor(request, email, 1);
+  await startRegistering(page, email, "my-own-password-1");
+  await page.getByLabel("Code from the email").fill(await codeFor(request, email, 2));
+  await page.getByLabel("New password").fill("my-own-password-1");
+  await page.getByRole("button", { name: "Save password" }).click();
+  await page.waitForURL("**/account?changed=password");
+  await stranger.goto("/login");
+  await stranger.getByLabel("Email", { exact: true }).fill(email);
+  await stranger.getByLabel("Password").fill("strangers-password");
+  await stranger.locator("main").getByRole("button", { name: "Sign in" }).click();
+  await expect(stranger.locator("main")).toContainText("do not match");
+  await stranger.context().close();
+});
+
+test("an unconfirmed customer can finish from the sign-in page, and signing out works", async ({ page, request }) => {
+  const email = `later-${Date.now()}@local.test`;
+  await startRegistering(page, email, "a-long-password-1");
+  await codeFor(request, email, 1);
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password").fill("a-long-password-1");
+  await page.locator("main").getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Code from the email").fill(await codeFor(request, email, 2));
+  await page.getByRole("button", { name: "Confirm email" }).click();
+  await page.waitForURL("**/account");
+  const session = (await page.context().cookies()).find((c) => c.name.endsWith("session_token"));
+  expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
+  await page.locator("main").getByRole("button", { name: "Sign out" }).click();
+  await expect(page).not.toHaveURL(/account/);
+  await page.goto("/account");
+  await expect(page).toHaveURL(/login/);
 });
 
 test("private pages stay private", async ({ page, browser }) => {
@@ -202,7 +256,7 @@ test.describe("sign-in protection", () => {
   test.describe.configure({ retries: 1 });
   test("scripts cannot read the session, and guesses from many addresses are stopped", async ({ page, browser }) => {
     await signIn(page, "customer");
-    const session = (await page.context().cookies()).filter((c) => c.name.startsWith("sb-"));
+    const session = (await page.context().cookies()).filter((c) => c.name.endsWith("session_token"));
     expect(session.length).toBeGreaterThan(0);
     expect(session.every((c) => c.httpOnly && c.sameSite === "Lax")).toBe(true);
 

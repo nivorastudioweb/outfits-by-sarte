@@ -1,12 +1,13 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { authConnection, sessionCookie } from "@/lib/client";
+import { callAuth, cookieOptions, hasSession } from "@/lib/neon-auth";
+
+const RENEWED = "sarte-renewed";
 
 /** Refreshes the sign-in session and sets a per-request content security policy. */
 export async function proxy(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const dev = process.env.NODE_ENV === "development";
-  const media = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin;
+  const media = new URL(process.env.STORAGE_ENDPOINT!).origin;
   const secure = (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https:");
   const csp = [
     "default-src 'self'",
@@ -26,22 +27,16 @@ export async function proxy(request: NextRequest) {
   headers.set("x-path", request.nextUrl.pathname);
   let response = NextResponse.next({ request: { headers } });
 
-  // A page loaded ahead of a click does not need the session refreshed. The page itself still checks who is asking.
-  if (!request.headers.has("next-router-prefetch") && request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) {
-    const { key, options } = authConnection(request.headers);
-    const client = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
-      ...options,
-      cookies: {
-        getAll: () => request.cookies.getAll(),
-        setAll: (list) => {
-          for (const { name, value } of list) request.cookies.set(name, value);
-          headers.set("cookie", request.cookies.toString());
-          response = NextResponse.next({ request: { headers } });
-          for (const { name, value, options } of list) response.cookies.set(name, value, sessionCookie(options));
-        },
-      },
-    });
-    await client.auth.getUser();
+  // Neon Auth extends a session when it is used, and only this file can store the result. Twice a day is enough.
+  // This never decides who is signed in: every page and action checks that for itself.
+  const jar = request.cookies.getAll();
+  if (request.method === "GET" && !request.headers.has("next-router-prefetch") && hasSession(jar) && !request.cookies.has(RENEWED)) {
+    const { cookies, error } = await callAuth({ cookies: jar, headers: request.headers }, "get-session");
+    for (const c of cookies) request.cookies.set(c.name, c.value);
+    headers.set("cookie", request.cookies.toString());
+    response = NextResponse.next({ request: { headers } });
+    for (const c of cookies) response.cookies.set(c.name, c.value, cookieOptions(c));
+    if (!error) response.cookies.set(RENEWED, "1", cookieOptions({ name: RENEWED, value: "1", maxAge: 43_200 }));
   }
   response.headers.set("content-security-policy", csp);
   if (request.nextUrl.pathname.startsWith("/admin")) response.headers.set("x-robots-tag", "noindex");

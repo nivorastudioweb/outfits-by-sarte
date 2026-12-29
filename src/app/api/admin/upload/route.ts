@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { allows, getViewer } from "@/lib/auth";
-import { env } from "@/lib/env";
 import { withinLimit } from "@/lib/rate-limit";
-import { supabaseStorage } from "@/lib/supabase";
+import { storePhotograph } from "@/lib/storage";
 
 const LIMIT = 4 * 1024 * 1024;
 const fail = (status: number, error: string) => Response.json({ error }, { status });
@@ -29,9 +28,6 @@ export async function POST(request: Request) {
     image = await source.rotate().resize({ width: 2400, height: 3000, fit: "inside", withoutEnlargement: true }).webp({ quality: 86 }).toBuffer();
   } catch { return fail(415, "That file could not be read as a photograph."); }
 
-  // Stored with the person's own session, so the storage policies check the role again.
-  const name = `${randomUUID()}.webp`;
-  const { error } = await (await supabaseStorage()).from("media").upload(name, image, { contentType: "image/webp", cacheControl: "31536000" });
-  if (error) { console.error("Upload failed", error); return fail(502, "The photograph could not be stored. Try again."); }
-  return Response.json({ url: `${env.supabaseUrl}/storage/v1/object/public/media/${name}` });
+  try { return Response.json({ url: await storePhotograph(`${randomUUID()}.webp`, image) }); }
+  catch (error) { console.error("Upload failed", error instanceof Error ? error.message : ""); return fail(502, "The photograph could not be stored. Try again."); }
 }

@@ -17,8 +17,10 @@ const sql = postgres(url, { onnotice: () => {} });
 const salt = randomBytes(16).toString("hex");
 const password = `${salt}:${scryptSync("local-password-1", salt, 32).toString("hex")}`;
 for (const role of ["owner", "manager", "support", "customer"]) {
-  const [user] = await sql`insert into auth.users (email, encrypted_password, email_confirmed_at, raw_user_meta_data) values (${`${role}@local.test`}, ${password}, now(), ${sql.json({ full_name: `Local ${role}` })})
-    on conflict (email) do update set encrypted_password = excluded.encrypted_password returning id`;
+  const email = `${role}@local.test`;
+  const [user] = await sql`insert into neon_auth."user" (name, email, "emailVerified") values (${`Local ${role}`}, ${email}, true) on conflict (email) do update set "emailVerified" = true returning id`;
+  await sql`delete from neon_auth.account where "userId" = ${user.id}`;
+  await sql`insert into neon_auth.account ("userId", password) values (${user.id}, ${password})`;
   if (role !== "customer") await sql`insert into staff values (${user.id}, ${role}) on conflict do nothing`;
 }
 const pieces = [

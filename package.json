@@ -7,6 +7,9 @@
     "build": "next build",
     "start": "next start",
     "local": "tsx scripts/local-stack.ts",
+    "local:dev": "node --env-file=.env.example node_modules/next/dist/bin/next dev",
+    "local:build": "node --env-file=.env.example node_modules/next/dist/bin/next build",
+    "db:migrate": "tsx --env-file=.env.local scripts/migrate.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests scripts",
     "test": "vitest run",
@@ -14,8 +17,7 @@
     "local:fixtures": "tsx scripts/local-fixtures.ts"
   },
   "dependencies": {
-    "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.121.0",
+    "aws4fetch": "^1.0.20",
     "gsap": "^3.15.1",
     "lucide-react": "^0.577.0",
     "next": "16.5.3",

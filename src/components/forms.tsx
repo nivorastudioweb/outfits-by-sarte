@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, type ReactNode } from "react";
-import { cancelOrder, forgotPassword, register, resetPassword, saveAddress, saveProfile, sendMessage, signIn, subscribe, trackOrder, writeReview } from "@/actions/account";
+import { cancelOrder, confirmEmail, forgotPassword, register, resetPassword, saveAddress, saveProfile, sendMessage, sendNewCode, signIn, subscribe, trackOrder, writeReview } from "@/actions/account";
 import { INDIAN_STATES } from "@/lib/format";
 import type { FormState } from "@/lib/schemas";
 
@@ -46,8 +46,25 @@ export function ContactForm({ order }: { order: string }) {
     <Field label="Message" name="message" as="textarea" defaultValue={f.value("message")} error={f.error("message")} />
     <button className="btn justify-self-start" disabled={f.pending}>{f.pending ? "Sending…" : "Send message"}</button></form>;
 }
+const CodeField = ({ error }: { error?: string }) => <Field label="Code from the email" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} error={error} />;
+function NewCode({ email, step }: { email: string; step: "confirm" | "reset" }) {
+  const f = useForm(sendNewCode);
+  return <form action={f.run} className="grid gap-3"><input type="hidden" name="email" value={email} /><input type="hidden" name="step" value={step} /><Notice state={f.state} /><button className="link justify-self-start text-sm" disabled={f.pending}>{f.pending ? "Sending…" : "Send a new code"}</button></form>;
+}
+/** Shown in place of the form that asked for the code, so the address never appears in the page's link. */
+function ConfirmForm({ email, next, message }: { email: string; next: string; message?: string }) {
+  const f = useForm(confirmEmail);
+  return <div className="grid gap-5"><p role="status" className="border-l-2 border-ok pl-4">{message}</p><form ref={f.ref} action={f.run} noValidate className="grid gap-5"><Notice state={f.state} /><input type="hidden" name="email" value={email} /><input type="hidden" name="next" value={next} />
+    <CodeField error={f.error("code")} /><button className="btn" disabled={f.pending}>{f.pending ? "Checking…" : "Confirm email"}</button></form><NewCode email={email} step="confirm" /><p className="text-sm">No code? Check your spam folder. If you already have an account, <Link href="/login" className="link">sign in</Link> instead.</p></div>;
+}
+function ResetForm({ email, message }: { email: string; message?: string }) {
+  const f = useForm(resetPassword);
+  return <div className="grid gap-5"><p role="status" className="border-l-2 border-ok pl-4">{message}</p><form ref={f.ref} action={f.run} noValidate className="grid gap-5"><Notice state={f.state} /><input type="hidden" name="email" value={email} />
+    <CodeField error={f.error("code")} /><Field label="New password" name="password" type="password" autoComplete="new-password" hint="At least 10 characters. Your other devices will be signed out." error={f.error("password")} /><button className="btn" disabled={f.pending}>{f.pending ? "Saving…" : "Save password"}</button></form><NewCode email={email} step="reset" /></div>;
+}
 export function SignInForm({ next }: { next: string }) {
   const f = useForm(signIn);
+  if (f.state.step) return <ConfirmForm email={f.value("email")} next={next} message={f.state.message} />;
   return <form ref={f.ref} action={f.run} noValidate className="grid gap-5"><Notice state={f.state} /><input type="hidden" name="next" value={next} />
     <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={f.value("email")} error={f.error("email")} />
     <Field label="Password" name="password" type="password" autoComplete="current-password" error={f.error("password")} />
@@ -55,7 +72,8 @@ export function SignInForm({ next }: { next: string }) {
 }
 export function RegisterForm({ next }: { next: string }) {
   const f = useForm(register);
-  if (f.state.ok) return <p role="status" className="border-l-2 border-ok pl-4 text-lg">{f.state.message}</p>;
+  if (f.state.step === "reset") return <ResetForm email={f.value("email")} message={f.state.message} />;
+  if (f.state.step) return <ConfirmForm email={f.value("email")} next={next} message={f.state.message} />;
   return <form ref={f.ref} action={f.run} noValidate className="grid gap-5"><Notice state={f.state} /><input type="hidden" name="next" value={next} />
     <Field label="Full name" name="full_name" autoComplete="name" defaultValue={f.value("full_name")} error={f.error("full_name")} />
     <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={f.value("email")} error={f.error("email")} />
@@ -64,12 +82,8 @@ export function RegisterForm({ next }: { next: string }) {
 }
 export function ForgotForm() {
   const f = useForm(forgotPassword);
-  if (f.state.ok) return <p role="status" className="border-l-2 border-ok pl-4">{f.state.message}</p>;
-  return <form ref={f.ref} action={f.run} noValidate className="grid gap-5"><Notice state={f.state} /><Field label="Email" name="email" type="email" autoComplete="email" defaultValue={f.value("email")} error={f.error("email")} /><button className="btn" disabled={f.pending}>{f.pending ? "Sending…" : "Send link"}</button></form>;
-}
-export function ResetForm() {
-  const f = useForm(resetPassword);
-  return <form ref={f.ref} action={f.run} noValidate className="grid gap-5"><Notice state={f.state} /><Field label="New password" name="password" type="password" autoComplete="new-password" hint="At least 10 characters." error={f.error("password")} /><button className="btn" disabled={f.pending}>{f.pending ? "Saving…" : "Save password"}</button></form>;
+  if (f.state.step) return <ResetForm email={f.value("email")} message={f.state.message} />;
+  return <form ref={f.ref} action={f.run} noValidate className="grid gap-5"><Notice state={f.state} /><Field label="Email" name="email" type="email" autoComplete="email" defaultValue={f.value("email")} error={f.error("email")} /><button className="btn" disabled={f.pending}>{f.pending ? "Sending…" : "Send code"}</button></form>;
 }
 export function ProfileForm({ name, phone, email }: { name: string; phone: string; email: string }) {
   const f = useForm(saveProfile);

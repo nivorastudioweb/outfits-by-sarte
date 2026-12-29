@@ -2,7 +2,7 @@
 
 The SARTÉ boutique website, with a shop, customer accounts and an admin panel behind it. The public pages keep the original design. `src/app/original.css` is the original stylesheet, unchanged, and nothing should be edited in it.
 
-Built with Next.js, React, TypeScript, GSAP, Postgres on Supabase, Razorpay for payments and Resend for order emails.
+Built with Next.js, React, TypeScript, GSAP, Neon (database, sign-in and photograph storage), Razorpay for payments and Resend for order emails.
 
 **To put it online, follow [docs/SETUP.md](docs/SETUP.md).**
 
@@ -12,16 +12,23 @@ Until the first piece is published in the admin panel, the site looks exactly as
 
 ## Run it on your computer
 
-Needs Node.js 24. Nothing else: a small stand-in for Supabase is included, for development only.
+Needs Node.js 24. There are two ways to run it.
+
+**With the live store.** Needs `.env.local`, which holds the Neon keys and never goes on GitHub. What you change in the admin panel is real.
 
 ```bash
 npm install
-cp .env.example .env.local
-npm run local            # leave running: database, sign-in, image storage
-npm run dev              # in a second terminal, then open http://localhost:3000
+npm run dev              # then open http://localhost:3000
 ```
 
-`npm run local:fixtures` adds made-up prices, stock and test accounts so every screen can be tried. The accounts are listed at the top of `scripts/local-fixtures.ts`. It refuses to run against anything but a local database. Confirmation emails land at http://127.0.0.1:54321/mailbox. To start again from an empty database, stop `npm run local` and delete the `.local` folder.
+**Offline, with made-up data.** Nothing here can reach the live store. A small stand-in for Neon is included for this.
+
+```bash
+npm run local            # leave running: database, sign-in, photograph storage
+npm run local:dev        # in a second terminal, then open http://localhost:3000
+```
+
+`npm run local:fixtures` adds made-up prices, stock and test accounts so every screen can be tried. The accounts are listed at the top of `scripts/local-fixtures.ts`. It refuses to run against anything but a local database. Emails with codes land at http://127.0.0.1:54321/mailbox. To start again from an empty database, stop `npm run local` and delete the `.local` folder.
 
 ## Checks
 
@@ -29,8 +36,8 @@ npm run dev              # in a second terminal, then open http://localhost:3000
 npm run typecheck
 npm run lint
 npm test                 # needs npm run local
-npm run build
-npm run test:e2e         # needs npm run local and a fresh build; uses Microsoft Edge
+npm run local:build
+npm run test:e2e         # needs npm run local and a fresh local:build; uses Microsoft Edge
 ```
 
 The browser tests pay through a stand-in for Razorpay on this computer. They never contact Razorpay.
@@ -44,7 +51,7 @@ The browser tests pay through a stand-in for Razorpay on this computer. They nev
 | `src/app/admin` | The admin panel |
 | `src/actions` | Everything a form or button can do on the server |
 | `src/lib` | Database access, sign-in and roles, payments, emails, prices |
-| `supabase/migrations` | The database: tables, rules, access policies, first content |
+| `db/migrations` | The database: tables, rules, access policies, first content |
 | `tests` | Unit, database and browser tests |
 
 ## Rules the code keeps

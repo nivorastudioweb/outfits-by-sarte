@@ -1,8 +1,8 @@
--- Trusted functions live in `private`, which the Supabase API does not expose.
+-- Trusted functions live in `private`, which visitors and signed-in people cannot use directly.
 
 create function private.is_staff(min_role public.staff_role default 'support')
 returns boolean language sql stable security definer set search_path = ''
-as $$ select exists (select 1 from public.staff where user_id = (select auth.uid()) and role >= min_role) $$;
+as $$ select exists (select 1 from public.staff where user_id = (select private.uid()) and role >= min_role) $$;
 
 create function private.touch_updated_at() returns trigger language plpgsql set search_path = ''
 as $$ begin new.updated_at := now(); return new; end $$;
@@ -21,21 +21,14 @@ end $$;
 create trigger set_published_at before insert or update on public.products
   for each row execute function private.set_published_at();
 
--- Every new sign-up gets a profile. The role is never read from user metadata.
-create function private.handle_new_user() returns trigger language plpgsql security definer set search_path = ''
-as $$ begin
+-- Neon Auth owns its user table and allows no triggers on it, so the server calls this when someone signs in.
+-- Only a confirmed address gets a profile, and the store role is never read from the auth tables.
+create function private.ensure_profile(p_user uuid) returns void language sql security definer set search_path = ''
+as $$
   insert into public.profiles (id, email, full_name)
-  values (new.id, coalesce(new.email, ''), left(coalesce(new.raw_user_meta_data ->> 'full_name', ''), 120))
-  on conflict (id) do nothing;
-  return new;
-end $$;
-create trigger on_auth_user_created after insert on auth.users
-  for each row execute function private.handle_new_user();
-
-create function private.sync_user_email() returns trigger language plpgsql security definer set search_path = ''
-as $$ begin update public.profiles set email = coalesce(new.email, '') where id = new.id; return new; end $$;
-create trigger on_auth_user_email_changed after update of email on auth.users
-  for each row when (old.email is distinct from new.email) execute function private.sync_user_email();
+  select u.id, u.email, left(coalesce(u.name, ''), 120) from neon_auth."user" u where u.id = p_user and u."emailVerified"
+  on conflict (id) do update set email = excluded.email where profiles.email is distinct from excluded.email
+$$;
 
 -- Never lose the last owner, or nobody could manage the store.
 create function private.keep_one_owner() returns trigger language plpgsql security definer set search_path = ''
@@ -70,7 +63,7 @@ create function private.log_order_event(p_order uuid, p_kind text, p_message tex
 returns void language sql security definer set search_path = ''
 as $$
   insert into public.order_events (order_id, kind, message, customer_visible, actor_id)
-  values (p_order, p_kind, p_message, p_visible, (select auth.uid()))
+  values (p_order, p_kind, p_message, p_visible, (select private.uid()))
 $$;
 
 -- Stock ------------------------------------------------------------------------
@@ -340,7 +333,7 @@ returns void language plpgsql security definer set search_path = ''
 as $$
 declare v public.orders;
 begin
-  select * into v from public.orders where id = p_order and user_id = (select auth.uid()) for update;
+  select * into v from public.orders where id = p_order and user_id = (select private.uid()) for update;
   if not found then raise exception 'ORDER_NOT_FOUND'; end if;
   if v.status not in ('awaiting_payment', 'confirmed') then raise exception 'CANNOT_CANCEL'; end if;
   update public.orders set status = 'cancelled', expires_at = null,

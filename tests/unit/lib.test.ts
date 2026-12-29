@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { authConnection, sessionCookie } from "@/lib/client";
+import { clientIp } from "@/lib/client";
+import { callAuth, cookieOptions, hasSession } from "@/lib/neon-auth";
 import { formatPaise, orderTotals, parseRupees } from "@/lib/money";
 import { slugify } from "@/lib/format";
 import { addressSchema, phone } from "@/lib/schemas";
@@ -41,19 +42,31 @@ it("accepts only a correct payment signature", () => {
   expect(signatureMatches("order|pay", "", "secret")).toBe(false);
 });
 
-describe("talking to Supabase", () => {
-  afterEach(() => vi.unstubAllEnvs());
-  const from = (h: Record<string, string>) => new Headers(h);
-  it("passes on the visitor's address only with a secret key", () => {
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "public");
-    vi.stubEnv("SUPABASE_SECRET_KEY", "");
-    expect(authConnection(from({ "x-real-ip": "10.0.0.1" }))).toEqual({ key: "public", options: {} });
-    vi.stubEnv("SUPABASE_SECRET_KEY", "sb_secret_test");
-    expect(authConnection(from({ "x-real-ip": "10.0.0.1", "x-forwarded-for": "9.9.9.9" }))).toEqual({ key: "sb_secret_test", options: { global: { headers: { "sb-forwarded-for": "10.0.0.1" } } } });
-    expect(authConnection(from({})).key).toBe("public");
+describe("talking to Neon Auth", () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+  const name = "__Secure-neon-auth.session_token";
+  it("prefers the address the host vouches for", () => {
+    expect(clientIp(new Headers({ "x-real-ip": "10.0.0.1", "x-forwarded-for": "9.9.9.9" }))).toBe("10.0.0.1");
+    expect(clientIp(new Headers())).toBeNull();
   });
-  it("keeps the session away from scripts", () => {
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://example.com");
-    expect(sessionCookie({ httpOnly: false, path: "/" })).toEqual({ httpOnly: true, path: "/", sameSite: "lax", secure: true });
+  it("sends only the session cookie and reads the new one back", async () => {
+    vi.stubEnv("NEON_AUTH_BASE_URL", "https://auth.test/db/auth/");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://shop.test");
+    const seen = vi.fn(async (...[]: [url: string, init: RequestInit]) => new Response("{}", { headers: { "set-cookie": `${name}=a.b%2Fc%3D; Max-Age=604800; Path=/; HttpOnly; Secure; SameSite=None; Partitioned` } }));
+    vi.stubGlobal("fetch", seen);
+    const reply = await callAuth({ cookies: [{ name, value: "x/y=" }, { name: "bag", value: "private" }], headers: new Headers() }, "get-session");
+    expect(seen.mock.calls[0][0]).toBe("https://auth.test/db/auth/get-session");
+    const sent = seen.mock.calls[0][1].headers as Headers;
+    expect(sent.get("cookie")).toBe(`${name}=x%2Fy%3D`);
+    expect(sent.get("origin")).toBe("https://shop.test");
+    expect(reply.cookies).toEqual([{ name, value: "a.b/c=", maxAge: 604800 }]);
+    expect(cookieOptions(reply.cookies[0])).toMatchObject({ httpOnly: true, secure: true, sameSite: "lax", maxAge: 604800 });
+  });
+  it("treats an unreachable service as an error, not as signed in", async () => {
+    vi.stubEnv("NEON_AUTH_BASE_URL", "https://auth.test");
+    vi.stubGlobal("fetch", async () => { throw new Error("offline"); });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await callAuth({ cookies: [], headers: new Headers() }, "get-session")).toMatchObject({ data: null, error: { status: 503 } });
+    expect(hasSession([{ name, value: "" }])).toBe(false);
   });
 });

@@ -1,15 +1,15 @@
 import "server-only";
 import type { Viewer } from "./auth";
 import type { Tx } from "./db";
-import { env } from "./env";
 import type { FormState } from "./schemas";
+import { isMediaUrl } from "./storage";
 
 /** Records who changed what. Runs in the same transaction as the change itself. */
 export const audit = (tx: Tx, viewer: Viewer, action: string, entity: string, entityId = "", detail: Record<string, string | number | boolean> = {}) =>
   tx`insert into public.audit_log (actor_id, action, entity, entity_id, detail) values (${viewer.id}, ${action}, ${entity}, ${entityId}, ${tx.json(detail)})`;
 
 /** A photograph from the site itself or from our own storage. Nothing else may be stored. */
-export const isOwnImage = (url: string) => /^\/images\/[\w.-]+$/.test(url) || (url.startsWith(`${env.supabaseUrl}/storage/v1/object/public/media/`) && /\/media\/[\w-]+\.webp$/.test(url));
+export const isOwnImage = (url: string) => /^\/images\/[\w.-]+$/.test(url) || isMediaUrl(url);
 export const isLink = (url: string) => /^\/(?![/\\])[^\s\\]*$/.test(url) || /^https:\/\/[^\s]+$/.test(url);
 export const isId = (id: string) => /^[0-9a-f-]{36}$/.test(id);
 

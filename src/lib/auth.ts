@@ -1,24 +1,27 @@
 import "server-only";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
-import { asUser } from "./db";
-import { supabaseAuth } from "./supabase";
+import { asUser, service } from "./db";
+import { currentUser } from "./session";
 
 export type StaffRole = "support" | "manager" | "owner";
 export type Viewer = { id: string; email: string; name: string; phone: string; role: StaffRole | null };
 const rank: Record<StaffRole, number> = { support: 1, manager: 2, owner: 3 };
 export const allows = (role: StaffRole | null, min: StaffRole) => role !== null && rank[role] >= rank[min];
 
-/** The signed-in person, checked with the auth server on every request. */
+/** The signed-in person, checked with Neon Auth on every request. */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
-  const auth = await supabaseAuth();
-  const { data } = await auth.getUser();
-  if (!data.user) return null;
-  const id = data.user.id;
-  const [row] = await asUser(id, (tx) => tx`
+  const user = await currentUser();
+  if (!user) return null;
+  const find = () => asUser(user.id, (tx) => tx`
     select p.email, p.full_name as name, p.phone, s.role
-    from public.profiles p left join public.staff s on s.user_id = p.id where p.id = ${id}`);
-  return row ? { id, email: row.email, name: row.name, phone: row.phone, role: row.role } : null;
+    from public.profiles p left join public.staff s on s.user_id = p.id where p.id = ${user.id}`);
+  let [row] = await find();
+  if (row?.email !== user.email) {
+    await service()`select private.ensure_profile(${user.id})`;
+    [row] = await find();
+  }
+  return row ? { id: user.id, email: row.email, name: row.name, phone: row.phone, role: row.role } : null;
 });
 
 export async function requireViewer(next: string): Promise<Viewer> {

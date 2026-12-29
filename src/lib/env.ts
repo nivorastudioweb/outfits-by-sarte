@@ -8,8 +8,9 @@ function required(name: string): string {
 
 export const env = {
   get databaseUrl() { return required("DATABASE_URL"); },
-  get supabaseUrl() { return required("NEXT_PUBLIC_SUPABASE_URL"); },
-  get supabaseKey() { return required("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"); },
+  get storage() {
+    return { endpoint: required("STORAGE_ENDPOINT").replace(/\/$/, ""), region: required("STORAGE_REGION"), keyId: required("STORAGE_KEY_ID"), secret: required("STORAGE_SECRET") };
+  },
   get siteUrl() { return (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, ""); },
   get razorpay() {
     const { RAZORPAY_KEY_ID: keyId, RAZORPAY_KEY_SECRET: keySecret, RAZORPAY_WEBHOOK_SECRET: webhookSecret } = process.env;

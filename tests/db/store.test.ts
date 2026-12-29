@@ -35,7 +35,8 @@ const pay = (ref: string, amount = 110000) => sql`select private.record_payment(
 
 beforeAll(async () => {
   for (const [name, id] of Object.entries(people)) {
-    await sql`insert into auth.users (id, email, raw_user_meta_data) values (${id}, ${`${name}-${tag}@test.invalid`}, ${sql.json({ full_name: name, role: "owner" })})`;
+    await sql`insert into neon_auth."user" (id, name, email, "emailVerified", role) values (${id}, ${name}, ${`${name}-${tag}@test.invalid`}, true, 'owner')`;
+    await sql`select private.ensure_profile(${id})`;
     if (["support", "manager", "owner"].includes(name)) await sql`insert into staff values (${id}, ${name})`;
   }
   [{ id: product }] = await sql`insert into products (slug, name, price_paise, status) values (${`t-${tag}`}, 'Test piece', 100000, 'published') returning id` as unknown as [{ id: string }];
@@ -52,7 +53,7 @@ afterAll(async () => {
   await sql`delete from carts where user_id is null and id not in (select cart_id from cart_items)`;
   await sql`update settings set value = '{"cod_enabled":false}' where key = 'checkout'`;
   await sql`alter table staff disable trigger keep_one_owner`;
-  await sql`delete from auth.users where email like ${`%-${tag}@test.invalid`}`;
+  await sql`delete from neon_auth."user" where email like ${`%-${tag}@test.invalid`}`;
   await sql`alter table staff enable trigger keep_one_owner`;
   await sql.end();
 });
@@ -147,6 +148,18 @@ describe("payments", () => {
 describe("who may do what", () => {
   it("ignores a role claimed at sign-up", async () => {
     expect(await as(people.ann, (tx) => tx`select private.is_staff('support') as ok`)).toMatchObject([{ ok: false }]);
+  });
+  it("gives a profile only to a confirmed address, and follows a change of address", async () => {
+    const id = randomUUID(), mail = `new-${tag}@test.invalid`;
+    const profile = async () => { await sql`select private.ensure_profile(${id})`; return (await sql`select email from profiles where id = ${id}`)[0]?.email; };
+    await sql`insert into neon_auth."user" (id, name, email, "emailVerified") values (${id}, 'New', ${mail}, false)`;
+    expect(await profile()).toBeUndefined();
+    await sql`update neon_auth."user" set "emailVerified" = true where id = ${id}`;
+    expect(await profile()).toBe(mail);
+    await sql`update neon_auth."user" set email = ${`x-${mail}`} where id = ${id}`;
+    expect(await profile()).toBe(`x-${mail}`);
+    await expect(as(people.ann, (tx) => tx`select private.ensure_profile(${id})`)).rejects.toThrow("permission denied");
+    await expect(as(people.ann, (tx) => tx`select * from neon_auth."user"`)).rejects.toThrow("permission denied");
   });
   it("shows a customer only their own orders", async () => {
     const id = await order(await bag(1, people.ann), { user: people.ann });

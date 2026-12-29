@@ -7,12 +7,19 @@ import { getViewer, safeNext } from "@/lib/auth";
 import { mergeGuestBag } from "@/lib/bag";
 import { asUser, dbCode, service } from "@/lib/db";
 import { sendOrderEmail } from "@/lib/email";
-import { env } from "@/lib/env";
 import { SLOW_DOWN, withinLimit } from "@/lib/rate-limit";
-import { addressSchema, email, fieldErrors, formValues, password, phone, type FormState } from "@/lib/schemas";
-import { supabaseAuth } from "@/lib/supabase";
+import { addressSchema, code, email, fieldErrors, formValues, password, phone, type FormState } from "@/lib/schemas";
+import { auth, signOutHere } from "@/lib/session";
 
 const FAILED = "That could not be saved. Try again in a moment.";
+const UNAVAILABLE = "That did not go through. Try again in a moment.";
+const codeSent = (to: string) => `We sent a 6-digit code to ${to}. Enter it within 5 minutes.`;
+const codeTriesLeft = async (to: string) => (await withinLimit("code", 20, 900)) && (await withinLimit("code-account", 10, 900, to));
+function codeProblem(error: { status: number; code: string } | null): FormState {
+  if (error?.status === 429) return { message: SLOW_DOWN };
+  if (!error || error.status >= 500) return { message: UNAVAILABLE };
+  return { errors: { code: error.code === "TOO_MANY_ATTEMPTS" ? "Too many tries with this code. Send a new one." : "That code is wrong or has expired. Check it, or send a new one." } };
+}
 
 export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const values = formValues(form);
@@ -20,10 +27,12 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   if (!input.success) return { errors: fieldErrors(input.error), values };
   // By address, and by account, so guesses spread over many addresses are slowed too.
   if (!(await withinLimit("login", 10, 600)) || !(await withinLimit("login-account", 30, 900, input.data.email))) return { message: SLOW_DOWN, values };
-  const auth = await supabaseAuth();
-  const { data, error } = await auth.signInWithPassword(input.data);
+  const { data, error } = await auth("sign-in/email", input.data);
   if (error?.status === 429) return { message: SLOW_DOWN, values };
-  if (error) return { message: error.code === "email_not_confirmed" ? "Confirm your email first. Open the link we sent you." : "That email and password do not match.", values };
+  // The password was right, and Neon Auth has just sent a fresh code.
+  if (error?.code === "EMAIL_NOT_VERIFIED") return { step: "confirm", message: codeSent(input.data.email), ok: true, values };
+  if (error && error.status >= 500) return { message: UNAVAILABLE, values };
+  if (error || !data?.user) return { message: "That email and password do not match.", values };
   await mergeGuestBag(data.user.id);
   redirect(safeNext(form.get("next")));
 }
@@ -33,41 +42,68 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
   const input = z.object({ full_name: z.string().trim().min(2, "Enter your name.").max(120), email, password }).safeParse(Object.fromEntries(form));
   if (!input.success) return { errors: fieldErrors(input.error), values };
   if (!(await withinLimit("register", 5, 3600))) return { message: SLOW_DOWN, values };
-  const auth = await supabaseAuth();
-  const { data, error } = await auth.signUp({ email: input.data.email, password: input.data.password, options: { data: { full_name: input.data.full_name }, emailRedirectTo: `${env.siteUrl}/auth/confirm?next=${encodeURIComponent(safeNext(form.get("next")))}` } });
-  if (error) {
-    if (error.code === "weak_password") return { errors: { password: "That password is too easy to guess. Choose another." }, values };
-    if (error.status === 429) return { message: SLOW_DOWN, values };
-    console.error("signUp failed", error.code); return { message: "The account could not be created. Try again in a moment.", values };
+  const { data, error } = await auth("sign-up/email", { name: input.data.full_name, email: input.data.email, password: input.data.password });
+  if (error?.status === 429) return { message: SLOW_DOWN, values };
+  if (error || !data?.user) { console.error("Sign-up failed", error?.code); return { message: UNAVAILABLE, values }; }
+  // Somebody may have registered this address earlier with a password of their own and never confirmed it.
+  // Confirming now would let that person in, so the owner of the mailbox sets the password with their code instead.
+  const [earlier] = await service()`select 1 from neon_auth."user" where email = ${input.data.email} and id <> ${data.user.id} and not "emailVerified"`;
+  if (earlier) {
+    await auth("email-otp/request-password-reset", { email: input.data.email });
+    return { step: "reset", ok: true, message: `${codeSent(input.data.email)} Then choose your password once more.`, values };
   }
-  if (data.session) { await mergeGuestBag(data.session.user.id); redirect(safeNext(form.get("next"))); }
   // The same words whether or not the address already has an account.
-  return { ok: true, message: `We sent a link to ${input.data.email}. Open it to finish creating your account.` };
+  return { step: "confirm", ok: true, message: codeSent(input.data.email), values };
+}
+
+/** Finishes a registration with the code from the email. Neon Auth signs the person in. */
+export async function confirmEmail(_: FormState, form: FormData): Promise<FormState> {
+  const values = formValues(form);
+  const input = z.object({ email, code }).safeParse(Object.fromEntries(form));
+  if (!input.success) return { errors: fieldErrors(input.error), values };
+  if (!(await codeTriesLeft(input.data.email))) return { message: SLOW_DOWN, values };
+  const { data, error } = await auth("email-otp/verify-email", { email: input.data.email, otp: input.data.code });
+  if (error || !data?.user) return { ...codeProblem(error), values };
+  await mergeGuestBag(data.user.id);
+  redirect(safeNext(form.get("next")));
+}
+
+export async function sendNewCode(_: FormState, form: FormData): Promise<FormState> {
+  const input = z.object({ email }).safeParse(Object.fromEntries(form));
+  if (!input.success) return { message: UNAVAILABLE };
+  if (!(await withinLimit("send-code", 5, 3600)) || !(await withinLimit("send-code-account", 5, 3600, input.data.email))) return { message: SLOW_DOWN };
+  const reset = form.get("step") === "reset";
+  const { error } = reset ? await auth("email-otp/request-password-reset", { email: input.data.email }) : await auth("email-otp/send-verification-otp", { email: input.data.email, type: "email-verification" });
+  if (error) { console.error("Code not sent", error.code); return { message: error.status === 429 ? SLOW_DOWN : UNAVAILABLE }; }
+  return { ok: true, message: "A new code is on its way. Use the newest one." };
 }
 
 export async function forgotPassword(_: FormState, form: FormData): Promise<FormState> {
+  const values = formValues(form);
   const input = z.object({ email }).safeParse(Object.fromEntries(form));
-  if (!input.success) return { errors: fieldErrors(input.error), values: formValues(form) };
-  if (!(await withinLimit("forgot", 5, 3600))) return { message: SLOW_DOWN };
-  const auth = await supabaseAuth();
-  const { error } = await auth.resetPasswordForEmail(input.data.email, { redirectTo: `${env.siteUrl}/auth/confirm?next=/reset-password` });
-  if (error) console.error("Password email failed", error.code);
-  return { ok: true, message: "If that address has an account, a link to choose a new password is on its way." };
+  if (!input.success) return { errors: fieldErrors(input.error), values };
+  if (!(await withinLimit("forgot", 5, 3600)) || !(await withinLimit("send-code-account", 5, 3600, input.data.email))) return { message: SLOW_DOWN, values };
+  const { error } = await auth("email-otp/request-password-reset", { email: input.data.email });
+  if (error) { console.error("Password email failed", error.code); return { message: error.status === 429 ? SLOW_DOWN : UNAVAILABLE, values }; }
+  return { step: "reset", ok: true, message: "If that address has an account, a 6-digit code is on its way. It works for 5 minutes.", values };
 }
 
+/** Sets a new password with a code. Neon Auth signs every device out, and then this one is signed in again. */
 export async function resetPassword(_: FormState, form: FormData): Promise<FormState> {
-  const input = z.object({ password }).safeParse(Object.fromEntries(form));
-  if (!input.success) return { errors: fieldErrors(input.error) };
-  if (!(await getViewer())) return { message: "This link has expired. Request a new one." };
-  const auth = await supabaseAuth();
-  const { error } = await auth.updateUser({ password: input.data.password });
-  if (error) return error.code === "same_password" ? { errors: { password: "Choose a password you have not used here before." } } : { message: "The password could not be changed. Request a new link." };
-  await auth.signOut({ scope: "others" });
+  const values = formValues(form);
+  const input = z.object({ email, code, password }).safeParse(Object.fromEntries(form));
+  if (!input.success) return { errors: fieldErrors(input.error), values };
+  if (!(await codeTriesLeft(input.data.email))) return { message: SLOW_DOWN, values };
+  const { error } = await auth("email-otp/reset-password", { email: input.data.email, otp: input.data.code, password: input.data.password });
+  if (error) return { ...codeProblem(error), values };
+  const { data } = await auth("sign-in/email", { email: input.data.email, password: input.data.password });
+  if (!data?.user) redirect("/login");
+  await mergeGuestBag(data.user.id);
   redirect("/account?changed=password");
 }
 
 export async function signOut() {
-  await (await supabaseAuth()).signOut({ scope: "local" });
+  await signOutHere();
   redirect("/");
 }
 

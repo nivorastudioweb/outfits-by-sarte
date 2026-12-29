@@ -2,42 +2,50 @@
 
 Set aside about an hour, plus the time Razorpay takes to approve the business.
 
-## 1. Supabase: database, sign-in and photographs
+## 1. Neon: database, sign-in and photographs
 
-1. Create a project named `outfits-by-sarte`, region **Mumbai (ap-south-1)**. A free account allows two active projects, so an older one may need pausing or the plan upgrading first. Free projects also pause after a quiet spell, so use a paid plan once real customers arrive.
-2. Open **SQL Editor** and run the four files in `supabase/migrations` one at a time, in number order.
-3. In **Authentication > URL Configuration**, set the Site URL to your address, for example `https://example.com`, and add `https://example.com/auth/confirm**` to the redirect URLs.
-4. In **Authentication > Emails**, connect your own SMTP sender (Resend works). Supabase's built-in sender is only for testing, so customers would not get their confirmation emails.
-5. In **Authentication > Rate Limits**, turn on **IP address forwarding**. It works together with `SUPABASE_SECRET_KEY` below. Without the pair, Supabase counts all your customers as one visitor and may refuse sign-ins on a busy day.
-6. In **Authentication**, keep email confirmation on and set the minimum password length to 10.
+Already done, in the Neon project `outfits-by-sarte` (Singapore, the nearest region Neon offers to India):
+
+- The tables, access rules and five draft pieces are on the `main` branch.
+- Sign-in is on. New customers confirm their email with a 6-digit code, and a password reset signs out every device.
+- The `media` bucket holds photographs. Anyone can view them, and only the store's server can add them.
+- The `testing` branch is a separate copy for trying things. It holds made-up test accounts and one test piece. The store never reads it.
+
+Before customers use the store, open the project at [console.neon.tech](https://console.neon.tech), choose the `main` branch, then **Settings > Better Auth**:
+
+1. Add your address, for example `https://example.com`, to the **trusted domains**. Until then, sign-in on the live site is refused.
+2. Connect your own email sender. With Resend: host `smtp.resend.com`, port `465`, user `resend`, and a Resend API key as the password. Neon's shared sender is only for testing, so codes may not reach customers.
+3. Switch **Allow localhost** off. Sign-in on your own computer then works only with the offline copy described in the README.
+
+To rebuild the database somewhere else: turn on Neon Auth, create a public `media` bucket, put the values in `.env.local`, and run `npm run db:migrate`.
 
 ## 2. Hosting: Vercel
 
 1. Put this folder in a **private** GitHub repository and import it in Vercel.
-2. Add these environment variables, then deploy:
+2. Add these environment variables, then deploy. The Neon values are already in the file `.env.local` in this folder. Copy them, but change `NEXT_PUBLIC_SITE_URL`. Never put that file on GitHub.
 
 | Name | Where to find it |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Your address, no slash at the end |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase, Project Settings, API |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase, Project Settings, API keys |
-| `SUPABASE_SECRET_KEY` | Supabase, Project Settings, API keys, the key starting `sb_secret_`. Secret. |
-| `DATABASE_URL` | Supabase, Connect, **Transaction pooler** (port 6543), with your database password. Secret. |
+| `NEON_AUTH_BASE_URL` | Neon, the Auth page |
+| `DATABASE_URL` | Neon, Connect, with **connection pooling** on. Secret. |
+| `STORAGE_ENDPOINT`, `STORAGE_REGION` | Neon, Object Storage page |
+| `STORAGE_KEY_ID`, `STORAGE_SECRET` | Neon credentials with `storage:read` and `storage:write`. Secret. |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Step 4. The last two are secret. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Step 5. The key is secret. |
 
-Set the server region to Mumbai (`bom1`) so it sits beside the database. After changing any variable, deploy again.
+Set the server region to Singapore (`sin1`) so it sits beside the database. After changing any variable, deploy again.
 
 On a host other than Vercel, make sure it sets the `x-real-ip` header itself. The limits on sign-in attempts and uploads depend on it.
 
 ## 3. Your owner account
 
 1. Register on the live site with your own email and confirm it.
-2. In Supabase's SQL Editor run this once, with your email:
+2. In Neon's **SQL Editor**, on the `main` branch, run this once, with your email:
 
 ```sql
 insert into public.staff (user_id, role)
-select id, 'owner' from auth.users where email = 'you@example.com';
+select id, 'owner' from public.profiles where email = 'you@example.com';
 ```
 
 3. Open `/admin`. Add other staff from **Staff**: support, manager or owner.
@@ -65,6 +73,6 @@ Verify your domain in Resend, then set `RESEND_API_KEY` and `EMAIL_FROM`, for ex
 
 ## Looking after it
 
-- Turn on Supabase's daily backups (paid plan) before taking real orders.
+- Check in Neon how far back you can restore on your plan, and upgrade before taking real orders if that is too short. The free plan also has monthly limits on use.
 - The Dashboard shows orders that need a person, such as a payment that arrived after a piece sold out.
 - If Razorpay does not answer during a refund, the panel says so. Check the Razorpay dashboard before trying again.

@@ -4,6 +4,19 @@
 create schema if not exists private;
 revoke all on schema private from public;
 
+-- Two roles without a login. The server steps down to one of them before it reads or writes for a visitor
+-- or a signed-in person, so row-level security applies to everything they do.
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+end $$;
+grant anon, authenticated to current_user with set true, inherit false;
+grant usage on schema public to anon, authenticated;
+
+-- The signed-in person this transaction acts for, set by the server after it has checked the session.
+create function private.uid() returns uuid language sql stable set search_path = ''
+as $$ select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid $$;
+
 create type public.staff_role as enum ('support', 'manager', 'owner');
 create type public.product_status as enum ('draft', 'published', 'archived');
 create type public.order_status as enum ('awaiting_payment', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled');
@@ -15,7 +28,7 @@ create type public.request_status as enum ('open', 'in_progress', 'closed');
 -- People ---------------------------------------------------------------------
 
 create table public.profiles (
-  id uuid primary key references auth.users (id) on delete cascade,
+  id uuid primary key references neon_auth."user" (id) on delete cascade,
   email text not null,
   full_name text not null default '' check (char_length(full_name) <= 120),
   phone text not null default '' check (char_length(phone) <= 20),
@@ -26,14 +39,14 @@ create index profiles_email_idx on public.profiles (lower(email));
 
 -- Kept apart from profiles so a customer can never edit their own role.
 create table public.staff (
-  user_id uuid primary key references auth.users (id) on delete cascade,
+  user_id uuid primary key references neon_auth."user" (id) on delete cascade,
   role public.staff_role not null,
   created_at timestamptz not null default now()
 );
 
 create table public.addresses (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references neon_auth."user" (id) on delete cascade,
   full_name text not null check (char_length(full_name) between 2 and 120),
   phone text not null check (phone ~ '^\+?[0-9]{10,15}$'),
   line1 text not null check (char_length(line1) between 3 and 200),
@@ -140,7 +153,7 @@ create index collection_products_product_idx on public.collection_products (prod
 
 create table public.carts (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid unique references auth.users (id) on delete cascade,
+  user_id uuid unique references neon_auth."user" (id) on delete cascade,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -154,7 +167,7 @@ create table public.cart_items (
 create index cart_items_variant_idx on public.cart_items (variant_id);
 
 create table public.wishlist_items (
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references neon_auth."user" (id) on delete cascade,
   product_id uuid not null references public.products (id) on delete cascade,
   created_at timestamptz not null default now(),
   primary key (user_id, product_id)
@@ -183,7 +196,7 @@ create sequence public.order_number_seq start 1001;
 create table public.orders (
   id uuid primary key default gen_random_uuid(),
   number text not null unique default ('SRT-' || nextval('public.order_number_seq')),
-  user_id uuid references auth.users (id) on delete set null,
+  user_id uuid references neon_auth."user" (id) on delete set null,
   idempotency_key uuid not null unique,
   -- Lets a guest open their own order from the confirmation page or email.
   access_token uuid not null unique default gen_random_uuid(),
@@ -244,7 +257,7 @@ create table public.order_events (
   kind text not null,
   message text not null,
   customer_visible boolean not null default true,
-  actor_id uuid references auth.users (id) on delete set null,
+  actor_id uuid references neon_auth."user" (id) on delete set null,
   created_at timestamptz not null default now()
 );
 create index order_events_order_idx on public.order_events (order_id, created_at);
@@ -273,7 +286,7 @@ create table public.refunds (
   amount_paise integer not null check (amount_paise > 0),
   status text not null default 'requested' check (status in ('requested', 'pending', 'processed', 'failed')),
   reason text not null default '',
-  created_by uuid references auth.users (id) on delete set null,
+  created_by uuid references neon_auth."user" (id) on delete set null,
   created_at timestamptz not null default now()
 );
 create index refunds_payment_idx on public.refunds (payment_id);
@@ -292,7 +305,7 @@ create table public.webhook_events (
 create table public.reviews (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references public.products (id) on delete cascade,
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references neon_auth."user" (id) on delete cascade,
   author_name text not null check (char_length(author_name) between 1 and 80),
   rating smallint not null check (rating between 1 and 5),
   body text not null check (char_length(body) between 10 and 2000),
@@ -305,7 +318,7 @@ create index reviews_user_idx on public.reviews (user_id);
 
 create table public.support_requests (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid references auth.users (id) on delete set null,
+  user_id uuid references neon_auth."user" (id) on delete set null,
   name text not null check (char_length(name) between 1 and 120),
   email text not null check (char_length(email) <= 200),
   phone text not null default '' check (char_length(phone) <= 20),
@@ -393,7 +406,7 @@ create index email_log_order_idx on public.email_log (order_id);
 
 create table public.audit_log (
   id bigint generated always as identity primary key,
-  actor_id uuid references auth.users (id) on delete set null,
+  actor_id uuid references neon_auth."user" (id) on delete set null,
   action text not null,
   entity text not null,
   entity_id text not null default '',
